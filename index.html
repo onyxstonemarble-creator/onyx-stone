@@ -69,7 +69,7 @@
       font-weight: 700;
     }
 
-    select, input[type="text"] {
+    select {
       width: 100%;
       background: var(--surface-2);
       color: var(--text);
@@ -81,9 +81,7 @@
       transition: border-color 0.2s;
     }
 
-    select:focus, input[type="text"]:focus {
-      border-color: var(--gold);
-    }
+    select:focus { border-color: var(--gold); }
 
     .btn-reset {
       align-self: end;
@@ -157,9 +155,7 @@
       transition: transform 0.3s ease;
     }
 
-    .card:hover .img-wrap img {
-      transform: scale(1.04);
-    }
+    .card:hover .img-wrap img { transform: scale(1.04); }
 
     .badge-cat {
       position: absolute;
@@ -221,7 +217,6 @@
 
     .wa-btn:hover { opacity: 0.9; }
 
-    /* Lightbox */
     .lightbox {
       position: fixed;
       inset: 0;
@@ -273,12 +268,8 @@
     }
 
     @media (max-width: 768px) {
-      .filters-bar {
-        grid-template-columns: 1fr 1fr;
-      }
-      .btn-reset {
-        grid-column: span 2;
-      }
+      .filters-bar { grid-template-columns: 1fr 1fr; }
+      .btn-reset { grid-column: span 2; }
     }
   </style>
 </head>
@@ -328,6 +319,7 @@
     const SHEET_ID = "1CwQ05Z_n4JmlimmNq4Xb90LN6R9A9JpnN3exp4xnQ";
     const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=0`;
     const WHATSAPP_NUMBER = "201115112034";
+    const HIDDEN_SHOWCASE_CAT = "07_عينات_الواجهة_المتنوعة";
 
     const CATEGORY_LABELS = {
       "01_مطابخ_وكونترات": "مطابخ وكونترات",
@@ -335,8 +327,7 @@
       "03_سلالم_وارضيات": "سلالم وارضيات",
       "04_ديكورات": "ديكورات",
       "05_واجهات_وحوائط": "واجهات وحوائط",
-      "06_طاولات_وخامات_المعرض": "طاولات وخامات المعرض",
-      "07_عينات_الواجهة_المتنوعة": "عينات الواجهة المتنوعة"
+      "06_طاولات_وخامات_المعرض": "طاولات وخامات المعرض"
     };
 
     const GROUP_LABELS = {
@@ -391,23 +382,24 @@
             const waLink = r[5] || "";
             const featuredRaw = parseInt(r[6], 10);
             const hasFeatured = !isNaN(featuredRaw) && featuredRaw > 0;
-            const isShowcase = rawCat === "07_عينات_الواجهة_المتنوعة";
+            const isShowcase = rawCat === HIDDEN_SHOWCASE_CAT;
 
             return {
               id: idx,
               fileName,
               rawCat,
-              catLabel: cleanLabel(rawCat, CATEGORY_LABELS),
+              isShowcase,
+              catLabel: isShowcase ? "" : cleanLabel(rawCat, CATEGORY_LABELS),
               rawGroup,
               groupLabel: cleanLabel(rawGroup, GROUP_LABELS),
               material,
               imgUrl,
               waLink,
+              // تتصدر الصور المرقمة ثم عينات الواجهة في المقدمة فور فتح الموقع
               featuredOrder: hasFeatured ? featuredRaw : (isShowcase ? 5000 + idx : 999999 + idx)
             };
           });
 
-        // ترتيب الواجهة: الصور المرقمة أولاً ثم عينات الواجهة المتنوعة ثم باقي الكتالوج
         allItems.sort((a, b) => a.featuredOrder - b.featuredOrder);
 
         populateMaterials();
@@ -455,9 +447,12 @@
         ? allItems
         : allItems.filter(i => i.material === selectedMaterial);
 
+      // إخفاء بند عينات الواجهة المتنوعة تماماً من قائمة البنود للعميل
       const availableCats = new Map();
       source.forEach(item => {
-        if (item.rawCat) availableCats.set(item.rawCat, item.catLabel);
+        if (item.rawCat && !item.isShowcase) {
+          availableCats.set(item.rawCat, item.catLabel);
+        }
       });
 
       const sortedKeys = Array.from(availableCats.keys()).sort();
@@ -495,18 +490,28 @@
       }
 
       gallery.innerHTML = filtered.map(item => {
+        const catInfo = item.catLabel ? ` - بند (${item.catLabel})` : "";
+        const captionText = item.catLabel
+          ? `${item.material} - ${item.catLabel} (${item.fileName})`
+          : `${item.material} (${item.fileName})`;
+
         const msg = encodeURIComponent(
-          `السلام عليكم م. عمر، أستفسر عن خامة (${item.material}) - بند (${item.catLabel}) - كود الصورة: ${item.fileName}`
+          `السلام عليكم م. عمر، أستفسر عن خامة (${item.material})${catInfo} - كود الصورة: ${item.fileName}`
         );
         const waHref = item.waLink && item.waLink.startsWith("http")
           ? item.waLink
           : `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
 
+        // عدم إظهار شارة "عينات الواجهة المتنوعة" فوق الصورة
+        const badgeHtml = item.catLabel
+          ? `<span class="badge-cat">${item.catLabel}</span>`
+          : "";
+
         return `
           <article class="card">
-            <div class="img-wrap" onclick="openLightbox('${item.imgUrl}', '${item.material} - ${item.catLabel} (${item.fileName})')">
+            <div class="img-wrap" onclick="openLightbox('${item.imgUrl}', '${captionText}')">
               <img src="${item.imgUrl}" alt="${item.material}" loading="lazy" />
-              <span class="badge-cat">${item.catLabel}</span>
+              ${badgeHtml}
             </div>
             <div class="card-body">
               <div class="mat-name">${item.material}</div>
