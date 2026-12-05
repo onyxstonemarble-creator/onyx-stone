@@ -2,15 +2,558 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>أونيكس ستون | كتالوج الرخام والجرانيت والكوارتز</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #0f1115; }
-    iframe { width: 100%; height: 100%; border: none; display: block; }
+    :root {
+      --bg: #0f1115;
+      --surface: #181c23;
+      --surface-2: #222731;
+      --gold: #d4af37;
+      --gold-hover: #e5c34b;
+      --text: #f4f6f9;
+      --muted: #9aa3b2;
+      --border: #2c3340;
+      --whatsapp: #25d366;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
+    body { background: var(--bg); color: var(--text); line-height: 1.6; }
+
+    header {
+      background: linear-gradient(180deg, #161a22 0%, #0f1115 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 22px 16px 18px;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand-title {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 0.5px;
+    }
+
+    .brand-sub {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .filters-bar {
+      max-width: 1280px;
+      margin: 16px auto 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      text-align: right;
+    }
+
+    .filter-group label {
+      font-size: 0.78rem;
+      color: var(--gold);
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    select:focus, input[type="text"]:focus {
+      border-color: var(--gold);
+    }
+
+    .btn-reset {
+      align-self: end;
+      background: transparent;
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-reset:hover {
+      background: var(--gold);
+      color: #111;
+    }
+
+    .status-bar {
+      max-width: 1280px;
+      margin: 14px auto;
+      padding: 0 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .gallery-grid {
+      max-width: 1280px;
+      margin: 0 auto 50px;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--gold);
+    }
+
+    .img-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #12151b;
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+
+    .img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+
+    .card:hover .img-wrap img {
+      transform: scale(1.04);
+    }
+
+    .badge-cat {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(15, 17, 21, 0.85);
+      color: var(--gold);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .mat-name {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .mat-group {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .code-tag {
+      font-size: 0.75rem;
+      color: #7b8494;
+      direction: ltr;
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .wa-btn {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--whatsapp);
+      color: #0b1a10;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.92rem;
+      padding: 10px;
+      border-radius: 10px;
+      transition: opacity 0.2s;
+    }
+
+    .wa-btn:hover { opacity: 0.9; }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      z-index: 999;
+      padding: 20px;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox img {
+      max-width: 94vw;
+      max-height: 78vh;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .lightbox-caption {
+      margin-top: 12px;
+      text-align: center;
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 18px;
+      left: 22px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      width: 42px;
+      height: 42px;
+      font-size: 1.3rem;
+      cursor: pointer;
+    }
+
+    .loader {
+      text-align: center;
+      padding: 60px 16px;
+      color: var(--gold);
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    @media (max-width: 768px) {
+      .filters-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+      .btn-reset {
+        grid-column: span 2;
+      }
+    }
   </style>
 </head>
 <body>
-  <iframe src="https://script.google.com/macros/s/AKfycbzQ2undRL8IfZtzWXv6I29FKS6BHcrNsKdW0La3GhB0lzGZ4tH0172Ccp2Wo4fLji0/exec" allow="clipboard-write"></iframe>
+
+  <header>
+    <div class="brand-title">ONYX STONE | أونيكس ستون</div>
+    <div class="brand-sub">توريد وتركيب أجود أنواع الرخام والجرانيت والكوارتز</div>
+
+    <div class="filters-bar">
+      <!-- فلتر الخامة على اليمين -->
+      <div class="filter-group">
+        <label for="materialFilter">اختر الخامة</label>
+        <select id="materialFilter">
+          <option value="ALL">كل الخامات</option>
+        </select>
+      </div>
+
+      <!-- فلتر البند على الشمال -->
+      <div class="filter-group">
+        <label for="categoryFilter">اختر بند الشغل</label>
+        <select id="categoryFilter">
+          <option value="ALL">كل البنود</option>
+        </select>
+      </div>
+
+      <button class="btn-reset" id="resetBtn">عرض الكل</button>
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <span id="countText">جاري تحميل الكتالوج...</span>
+    <span>م. عمر عبدالعزيز | 01115112034</span>
+  </div>
+
+  <main id="gallery" class="gallery-grid">
+    <div class="loader">جاري تحميل صور وأعمال أونيكس ستون...</div>
+  </main>
+
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lbClose">&times;</button>
+    <img id="lbImg" src="" alt="" />
+    <div class="lightbox-caption" id="lbCaption"></div>
+  </div>
+
+  <script>
+    const SHEET_ID = "1CwQ05Z_n4JmlimmNq4Xb90LN6R9A9JpnN3exp4xnQ";
+    const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=0`;
+    const WHATSAPP_NUMBER = "201115112034";
+
+    const CATEGORY_LABELS = {
+      "01_مطابخ_وكونترات": "مطابخ وكونترات",
+      "02_حمامات_واحواض_وشورات": "حمامات واحواض وشورات",
+      "03_سلالم_وارضيات": "سلالم وارضيات",
+      "04_ديكورات": "ديكورات",
+      "05_واجهات_وحوائط": "واجهات وحوائط",
+      "06_طاولات_وخامات_المعرض": "طاولات وخامات المعرض",
+      "07_عينات_الواجهة_المتنوعة": "عينات الواجهة المتنوعة"
+    };
+
+    const GROUP_LABELS = {
+      "01_جرانيت_مصري": "جرانيت مصري",
+      "02_جرانيت_مستورد": "جرانيت مستورد",
+      "03_رخام_مصري": "رخام مصري",
+      "04_رخام_مستورد": "رخام مستورد",
+      "05_اخرى": "اخرى"
+    };
+
+    let allItems = [];
+
+    function cleanLabel(val, map) {
+      if (!val) return "";
+      if (map && map[val]) return map[val];
+      return val.replace(/^\d+_/, "").replace(/_/g, " ").trim();
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === ',' && !inQuotes) { row.push(cell.trim()); cell = ""; }
+        else if ((ch === '\n' || (ch === '\r' && next === '\n')) && !inQuotes) {
+          if (ch === '\r') i++;
+          row.push(cell.trim());
+          rows.push(row);
+          row = []; cell = "";
+        } else { cell += ch; }
+      }
+      if (cell.length > 0 || row.length > 0) { row.push(cell.trim()); rows.push(row); }
+      return rows;
+    }
+
+    async function loadCatalog() {
+      try {
+        const res = await fetch(CSV_URL);
+        const csvText = await res.text();
+        const rows = parseCSV(csvText);
+
+        allItems = rows.slice(1)
+          .filter(r => r[0] && r[4] && r[4].startsWith("http"))
+          .map((r, idx) => {
+            const fileName = r[0] || "";
+            const rawCat = r[1] || "";
+            const rawGroup = r[2] || "";
+            const material = r[3] || "خامة متنوعة";
+            const imgUrl = r[4] || "";
+            const waLink = r[5] || "";
+            const featuredRaw = parseInt(r[6], 10);
+            const hasFeatured = !isNaN(featuredRaw) && featuredRaw > 0;
+            const isShowcase = rawCat === "07_عينات_الواجهة_المتنوعة";
+
+            return {
+              id: idx,
+              fileName,
+              rawCat,
+              catLabel: cleanLabel(rawCat, CATEGORY_LABELS),
+              rawGroup,
+              groupLabel: cleanLabel(rawGroup, GROUP_LABELS),
+              material,
+              imgUrl,
+              waLink,
+              featuredOrder: hasFeatured ? featuredRaw : (isShowcase ? 5000 + idx : 999999 + idx)
+            };
+          });
+
+        // ترتيب الواجهة: الصور المرقمة أولاً ثم عينات الواجهة المتنوعة ثم باقي الكتالوج
+        allItems.sort((a, b) => a.featuredOrder - b.featuredOrder);
+
+        populateMaterials();
+        populateCategories("ALL");
+        renderGallery();
+      } catch (err) {
+        document.getElementById("gallery").innerHTML =
+          '<div class="loader">حدث خطأ أثناء تحميل البيانات، يرجى تحديث الصفحة.</div>';
+      }
+    }
+
+    function populateMaterials() {
+      const matSelect = document.getElementById("materialFilter");
+      const grouped = {};
+      allItems.forEach(item => {
+        const g = item.groupLabel || "اخرى";
+        if (!grouped[g]) grouped[g] = new Set();
+        grouped[g].add(item.material);
+      });
+
+      const groupOrder = ["جرانيت مصري", "جرانيت مستورد", "رخام مصري", "رخام مستورد", "اخرى"];
+      const sortedGroups = Object.keys(grouped).sort((a, b) => {
+        const ia = groupOrder.indexOf(a), ib = groupOrder.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      matSelect.innerHTML = '<option value="ALL">كل الخامات</option>';
+      sortedGroups.forEach(gName => {
+        const optGroup = document.createElement("optgroup");
+        optGroup.label = gName;
+        Array.from(grouped[gName]).sort((a, b) => a.localeCompare(b, "ar")).forEach(mat => {
+          const opt = document.createElement("option");
+          opt.value = mat;
+          opt.textContent = mat;
+          optGroup.appendChild(opt);
+        });
+        matSelect.appendChild(optGroup);
+      });
+    }
+
+    function populateCategories(selectedMaterial) {
+      const catSelect = document.getElementById("categoryFilter");
+      const prevCat = catSelect.value;
+      const source = selectedMaterial === "ALL"
+        ? allItems
+        : allItems.filter(i => i.material === selectedMaterial);
+
+      const availableCats = new Map();
+      source.forEach(item => {
+        if (item.rawCat) availableCats.set(item.rawCat, item.catLabel);
+      });
+
+      const sortedKeys = Array.from(availableCats.keys()).sort();
+      catSelect.innerHTML = '<option value="ALL">كل البنود (' + source.length + ')</option>';
+      sortedKeys.forEach(k => {
+        const opt = document.createElement("option");
+        opt.value = k;
+        opt.textContent = availableCats.get(k);
+        catSelect.appendChild(opt);
+      });
+
+      if (availableCats.has(prevCat)) {
+        catSelect.value = prevCat;
+      } else {
+        catSelect.value = "ALL";
+      }
+    }
+
+    function renderGallery() {
+      const selectedMat = document.getElementById("materialFilter").value;
+      const selectedCat = document.getElementById("categoryFilter").value;
+
+      const filtered = allItems.filter(item => {
+        const matchMat = selectedMat === "ALL" || item.material === selectedMat;
+        const matchCat = selectedCat === "ALL" || item.rawCat === selectedCat;
+        return matchMat && matchCat;
+      });
+
+      document.getElementById("countText").textContent = `عرض ${filtered.length} من إجمالي ${allItems.length} نموذج`;
+
+      const gallery = document.getElementById("gallery");
+      if (filtered.length === 0) {
+        gallery.innerHTML = '<div class="loader">لا توجد صور مطابقة لهذا الاختيار.</div>';
+        return;
+      }
+
+      gallery.innerHTML = filtered.map(item => {
+        const msg = encodeURIComponent(
+          `السلام عليكم م. عمر، أستفسر عن خامة (${item.material}) - بند (${item.catLabel}) - كود الصورة: ${item.fileName}`
+        );
+        const waHref = item.waLink && item.waLink.startsWith("http")
+          ? item.waLink
+          : `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
+
+        return `
+          <article class="card">
+            <div class="img-wrap" onclick="openLightbox('${item.imgUrl}', '${item.material} - ${item.catLabel} (${item.fileName})')">
+              <img src="${item.imgUrl}" alt="${item.material}" loading="lazy" />
+              <span class="badge-cat">${item.catLabel}</span>
+            </div>
+            <div class="card-body">
+              <div class="mat-name">${item.material}</div>
+              <div class="mat-group">${item.groupLabel}</div>
+              <div class="code-tag" title="${item.fileName}">${item.fileName}</div>
+              <a class="wa-btn" href="${waHref}" target="_blank" rel="noopener">
+                استفسار واتساب عن هذه الصورة
+              </a>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("materialFilter").addEventListener("change", (e) => {
+      populateCategories(e.target.value);
+      renderGallery();
+    });
+
+    document.getElementById("categoryFilter").addEventListener("change", () => {
+      renderGallery();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("materialFilter").value = "ALL";
+      populateCategories("ALL");
+      document.getElementById("categoryFilter").value = "ALL";
+      renderGallery();
+    });
+
+    function openLightbox(src, caption) {
+      document.getElementById("lbImg").src = src;
+      document.getElementById("lbCaption").textContent = caption;
+      document.getElementById("lightbox").classList.add("open");
+    }
+
+    document.getElementById("lbClose").addEventListener("click", () => {
+      document.getElementById("lightbox").classList.remove("open");
+    });
+
+    document.getElementById("lightbox").addEventListener("click", (e) => {
+      if (e.target.id === "lightbox") {
+        document.getElementById("lightbox").classList.remove("open");
+      }
+    });
+
+    loadCatalog();
+  </script>
 </body>
 </html>
