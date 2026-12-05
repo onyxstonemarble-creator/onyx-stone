@@ -317,11 +317,7 @@
   </div>
 
   <script>
-    const SHEET_ID = "1CwQ05Z_n4JmlimmNq4Xb90LN6R9A9JpnN3exp4xnQ";
-    const CSV_URLS = [
-      `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`,
-      `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`
-    ];
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSjOiQh9cyvXsw5TSvLZwEAHFRVtkTCjTsImmhM4AUlmnPOCEeUuOV3xRTK6MASiaQ5vRVO11_gNu1F/pub?output=csv";
     const WHATSAPP_NUMBER = "201115112034";
     const HIDDEN_SHOWCASE_CAT = "07_عينات_الواجهة_المتنوعة";
 
@@ -369,24 +365,11 @@
       return rows;
     }
 
-    async function fetchSheetRows() {
-      for (const url of CSV_URLS) {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) continue;
-          const text = await res.text();
-          if (text && !text.trim().startsWith("<!DOCTYPE")) {
-            const parsed = parseCSV(text);
-            if (parsed.length > 1) return parsed;
-          }
-        } catch (e) {}
-      }
-      return [];
-    }
-
     async function loadCatalog() {
       try {
-        const rows = await fetchSheetRows();
+        const res = await fetch(CSV_URL);
+        const csvText = await res.text();
+        const rows = parseCSV(csvText);
 
         allItems = rows.slice(1)
           .filter(r => r[0] && r[4] && r[4].startsWith("http"))
