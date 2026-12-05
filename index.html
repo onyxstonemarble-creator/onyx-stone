@@ -260,6 +260,7 @@
     }
 
     .loader {
+      grid-column: 1 / -1;
       text-align: center;
       padding: 60px 16px;
       color: var(--gold);
@@ -317,7 +318,10 @@
 
   <script>
     const SHEET_ID = "1CwQ05Z_n4JmlimmNq4Xb90LN6R9A9JpnN3exp4xnQ";
-    const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=0`;
+    const CSV_URLS = [
+      `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`,
+      `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`
+    ];
     const WHATSAPP_NUMBER = "201115112034";
     const HIDDEN_SHOWCASE_CAT = "07_عينات_الواجهة_المتنوعة";
 
@@ -365,11 +369,24 @@
       return rows;
     }
 
+    async function fetchSheetRows() {
+      for (const url of CSV_URLS) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const text = await res.text();
+          if (text && !text.trim().startsWith("<!DOCTYPE")) {
+            const parsed = parseCSV(text);
+            if (parsed.length > 1) return parsed;
+          }
+        } catch (e) {}
+      }
+      return [];
+    }
+
     async function loadCatalog() {
       try {
-        const res = await fetch(CSV_URL);
-        const csvText = await res.text();
-        const rows = parseCSV(csvText);
+        const rows = await fetchSheetRows();
 
         allItems = rows.slice(1)
           .filter(r => r[0] && r[4] && r[4].startsWith("http"))
@@ -395,7 +412,6 @@
               material,
               imgUrl,
               waLink,
-              // تتصدر الصور المرقمة ثم عينات الواجهة في المقدمة فور فتح الموقع
               featuredOrder: hasFeatured ? featuredRaw : (isShowcase ? 5000 + idx : 999999 + idx)
             };
           });
@@ -447,7 +463,6 @@
         ? allItems
         : allItems.filter(i => i.material === selectedMaterial);
 
-      // إخفاء بند عينات الواجهة المتنوعة تماماً من قائمة البنود للعميل
       const availableCats = new Map();
       source.forEach(item => {
         if (item.rawCat && !item.isShowcase) {
@@ -502,7 +517,6 @@
           ? item.waLink
           : `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
 
-        // عدم إظهار شارة "عينات الواجهة المتنوعة" فوق الصورة
         const badgeHtml = item.catLabel
           ? `<span class="badge-cat">${item.catLabel}</span>`
           : "";
