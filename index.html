@@ -123,7 +123,7 @@
       align-items: center;
     }
 
-    select, input[type="text"] {
+    select, input[type="text"], input[type="password"] {
       width: 100%;
       background: var(--surface-2);
       color: var(--text);
@@ -136,7 +136,7 @@
       height: 34px;
     }
 
-    select:focus, input[type="text"]:focus { border-color: var(--gold); }
+    select:focus, input:focus { border-color: var(--gold); }
 
     .status-bar {
       max-width: 1280px;
@@ -180,9 +180,7 @@
       contain-intrinsic-size: 280px;
     }
 
-    .card:hover {
-      border-color: var(--gold);
-    }
+    .card:hover { border-color: var(--gold); }
 
     .img-wrap {
       position: relative;
@@ -291,6 +289,45 @@
       font-size: 0.8rem;
     }
 
+    /* نافذة حماية الإدارة بكلمة مرور */
+    .auth-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+    .auth-modal.open { display: flex; }
+    .auth-box {
+      background: var(--surface);
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      padding: 20px;
+      width: 100%;
+      max-width: 340px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .auth-box h3 { color: var(--gold); font-size: 1.05rem; }
+    .auth-box p { color: var(--muted); font-size: 0.82rem; }
+    .auth-box input { text-align: center; font-size: 1rem; height: 40px; letter-spacing: 2px; }
+    .auth-actions { display: flex; gap: 8px; }
+    .auth-actions button {
+      flex: 1;
+      padding: 8px;
+      border-radius: 8px;
+      font-weight: 800;
+      cursor: pointer;
+      border: none;
+    }
+    .btn-auth-ok { background: var(--gold); color: #111; }
+    .btn-auth-cancel { background: var(--surface-2); color: var(--muted); }
+
     .lightbox {
       position: fixed;
       inset: 0;
@@ -364,7 +401,7 @@
         <div class="brand-title">ONYX STONE <span>| أونيكس ستون</span></div>
         <div style="display:flex;align-items:center;gap:6px;">
           <button id="saveAdminBtn" class="btn-save-admin">💾 حفظ التعديلات للشيت</button>
-          <span id="adminBadge" class="admin-pill" style="display:none;">وضع الإدارة</span>
+          <span id="adminBadge" class="admin-pill" style="display:none;">وضع الإدارة 🔒</span>
           <button class="btn-reset" id="resetBtn">الواجهة ↺</button>
         </div>
       </div>
@@ -393,6 +430,20 @@
   </main>
   <div id="scrollSentinel" class="load-more-sentinel"></div>
 
+  <!-- نافذة التحقق من كلمة مرور الإدارة -->
+  <div class="auth-modal" id="authModal">
+    <div class="auth-box">
+      <h3>🔒 دخول الإدارة — أونيكس ستون</h3>
+      <p>أدخل الرقم السري الخاص بم. عمر لتفعيل أدوات التحكم</p>
+      <input type="password" id="adminPassInput" placeholder="••••" inputmode="numeric" />
+      <div id="authErr" style="color:var(--danger);font-size:0.78rem;display:none;">الرقم السري غير صحيح</div>
+      <div class="auth-actions">
+        <button class="btn-auth-ok" id="authSubmitBtn">دخول</button>
+        <button class="btn-auth-cancel" id="authCancelBtn">تصفح كعميل</button>
+      </div>
+    </div>
+  </div>
+
   <div class="lightbox" id="lightbox">
     <button class="lightbox-close" id="lbClose">&times;</button>
     <img id="lbImg" src="" alt="" />
@@ -405,7 +456,8 @@
     const PUB_ID = "2PACX-1vSjOiQh9cyvXsw5TSvLZwEAHFRVtkTCjTsImmhM4AUlmnPOCEeUuOV3xRTK6MASiaQ5vRVO11_gNu1F";
     const ADMIN_SYNC_URL = "https://script.google.com/macros/s/AKfycbww_FX3DHCEy1M23InpHBQKFy1_78WfPGE96MVeLoqQvF5z8N19hKgWfoOom80KYDZi/exec";
     const ADMIN_SECRET = "omar_onyx_2026";
-    const CACHE_KEY = "onyx_stone_catalog_cache_v2";
+    const ADMIN_PASS = "2034"; // الرقم السري لفتح وضع الإدارة (يمكنك تغييره هنا)
+    const CACHE_KEY = "onyx_stone_catalog_cache_v3";
 
     const CSV_CANDIDATES = [
       `https://docs.google.com/spreadsheets/d/e/${PUB_ID}/pub?gid=0&single=true&output=csv`,
@@ -420,11 +472,48 @@
     const BATCH_SIZE = 24;
 
     const urlParams = new URLSearchParams(window.location.search);
-    const IS_ADMIN = urlParams.get("admin") === "omar";
+    const WANTS_ADMIN = urlParams.get("admin") === "omar";
+    let IS_ADMIN = WANTS_ADMIN && sessionStorage.getItem("onyx_admin_verified") === "1";
+
+    function enableAdminUI() {
+      IS_ADMIN = true;
+      sessionStorage.setItem("onyx_admin_verified", "1");
+      document.getElementById("adminBadge").style.display = "inline-block";
+      document.getElementById("resetBtn").textContent = "الكل ↺";
+      if (allItems.length > 0) {
+        allItems.forEach(item => {
+          item.publicCatLabel = cleanLabel(item.rawCat, CATEGORY_LABELS);
+        });
+        populateCategories(document.getElementById("materialFilter").value);
+        renderGallery();
+      }
+    }
 
     if (IS_ADMIN) {
       document.getElementById("adminBadge").style.display = "inline-block";
       document.getElementById("resetBtn").textContent = "الكل ↺";
+    } else if (WANTS_ADMIN) {
+      const modal = document.getElementById("authModal");
+      const passInput = document.getElementById("adminPassInput");
+      modal.classList.add("open");
+      setTimeout(() => passInput.focus(), 100);
+
+      function checkPass() {
+        if (passInput.value.trim() === ADMIN_PASS) {
+          modal.classList.remove("open");
+          enableAdminUI();
+        } else {
+          document.getElementById("authErr").style.display = "block";
+          passInput.value = "";
+          passInput.focus();
+        }
+      }
+
+      document.getElementById("authSubmitBtn").addEventListener("click", checkPass);
+      passInput.addEventListener("keydown", (e) => { if (e.key === "Enter") checkPass(); });
+      document.getElementById("authCancelBtn").addEventListener("click", () => {
+        modal.classList.remove("open");
+      });
     }
 
     function isShowcaseCategory(rawCat) {
@@ -673,6 +762,7 @@
     }
 
     window.toggleShowcase = function(id) {
+      if (!IS_ADMIN) return;
       const item = allItems.find(i => i.id === id);
       if (!item) return;
       if (item.isFeatured) {
@@ -690,6 +780,7 @@
     };
 
     window.moveShowcase = function(id, dir) {
+      if (!IS_ADMIN) return;
       const featuredList = allItems.filter(i => i.isFeatured);
       const pos = featuredList.findIndex(i => i.id === id);
       if (pos === -1) return;
@@ -708,6 +799,7 @@
     };
 
     window.rotateImage = function(id) {
+      if (!IS_ADMIN) return;
       const item = allItems.find(i => i.id === id);
       if (!item) return;
       item.rotation = ((item.rotation || 0) + 90) % 360;
@@ -716,7 +808,7 @@
     };
 
     document.getElementById("saveAdminBtn").addEventListener("click", async () => {
-      if (pendingChanges.size === 0) return;
+      if (!IS_ADMIN || pendingChanges.size === 0) return;
       const btn = document.getElementById("saveAdminBtn");
       btn.textContent = "جاري الحفظ...";
       try {
@@ -805,7 +897,6 @@
 
       let filtered;
       if (!IS_ADMIN && isDefaultHome) {
-        // في رابط العملاء عند الفتح الافتراضي: تظهر صور الواجهة المحددة فقط
         filtered = allItems.filter(item => item.isFeatured);
       } else {
         filtered = allItems.filter(item => {
