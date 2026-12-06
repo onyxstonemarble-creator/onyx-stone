@@ -408,7 +408,7 @@
 
     const SITE_BASE_URL = "https://onyxstonemarble-creator.github.io/onyx-stone/";
     const WHATSAPP_NUMBER = "201115112034";
-    const HIDDEN_SHOWCASE_CAT = "07_عينات_الواجهة_المتنوعة";
+    const SHOWCASE_FILTER_KEY = "__SHOWCASE__";
 
     const urlParams = new URLSearchParams(window.location.search);
     const IS_ADMIN = urlParams.get("admin") === "omar";
@@ -417,14 +417,20 @@
       document.getElementById("adminBadge").style.display = "inline-block";
     }
 
+    // دالة ذكية لاكتشاف بند عينات الواجهة مهما اختلفت الهاء أو التاء المربوطة أو المسافات
+    function isShowcaseCategory(rawCat) {
+      if (!rawCat) return false;
+      const norm = rawCat.replace(/_/g, " ").replace(/ة/g, "ه").trim();
+      return norm.startsWith("07") || norm.includes("عينات الواجهه");
+    }
+
     const CATEGORY_LABELS = {
       "01_مطابخ_وكونترات": "مطابخ وكونترات",
       "02_حمامات_واحواض_وشورات": "حمامات واحواض وشورات",
       "03_سلالم_وارضيات": "سلالم وارضيات",
       "04_ديكورات": "ديكورات",
       "05_واجهات_وحوائط": "واجهات وحوائط",
-      "06_طاولات_وخامات_المعرض": "طاولات وخامات المعرض",
-      "07_عينات_الواجهة_المتنوعة": "عينات الواجهة المتنوعة"
+      "06_طاولات_وخامات_المعرض": "طاولات وخامات المعرض"
     };
 
     const GROUP_LABELS = {
@@ -455,6 +461,7 @@
 
     function cleanLabel(val, map) {
       if (!val) return "";
+      if (isShowcaseCategory(val)) return "عينات الواجهة المتنوعة";
       if (map && map[val]) return map[val];
       return val.replace(/^\d+_/, "").replace(/_/g, " ").trim();
     }
@@ -531,7 +538,7 @@
             const imgUrl = r[4] || "";
             const featuredRaw = parseInt(r[6], 10);
             const rotationRaw = parseInt(r[7], 10);
-            const isShowcase = rawCat === HIDDEN_SHOWCASE_CAT;
+            const isShowcase = isShowcaseCategory(rawCat);
             const hasFeatured = (!isNaN(featuredRaw) && featuredRaw > 0) || isShowcase;
 
             return {
@@ -609,7 +616,10 @@
 
       const availableCats = new Map();
       source.forEach(item => {
-        if (item.rawCat && (!item.isShowcase || IS_ADMIN)) {
+        if (!item.rawCat) return;
+        if (item.isShowcase) {
+          if (IS_ADMIN) availableCats.set(SHOWCASE_FILTER_KEY, "عينات الواجهة المتنوعة");
+        } else {
           availableCats.set(item.rawCat, item.publicCatLabel);
         }
       });
@@ -700,7 +710,7 @@
       let filtered = allItems.filter(item => {
         const matchMat = selectedMat === "ALL" || item.material === selectedMat;
         const matchCat = selectedCat === "ALL" || (
-          selectedCat === HIDDEN_SHOWCASE_CAT ? item.isFeatured : item.rawCat === selectedCat
+          selectedCat === SHOWCASE_FILTER_KEY ? item.isFeatured : item.rawCat === selectedCat
         );
         const matchSearch = !query ||
           item.material.toLowerCase().includes(query) ||
@@ -709,7 +719,7 @@
         return matchMat && matchCat && matchSearch;
       });
 
-      if (selectedCat !== "ALL" && selectedCat !== HIDDEN_SHOWCASE_CAT && selectedMat === "ALL" && !query) {
+      if (selectedCat !== "ALL" && selectedCat !== SHOWCASE_FILTER_KEY && selectedMat === "ALL" && !query) {
         filtered = shuffleArray(filtered);
       }
 
