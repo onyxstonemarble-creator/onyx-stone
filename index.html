@@ -274,4 +274,541 @@
       align-items: center;
       justify-content: center;
       background: var(--whatsapp);
-      color: #0b1a
+      color: #0b1a10;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 7px 6px;
+      border-radius: 8px;
+      transition: opacity 0.2s;
+    }
+
+    .wa-btn a:hover { opacity: 0.9; }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.94);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      z-index: 999;
+      padding: 16px;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox img {
+      max-width: 90vw;
+      max-height: 70vh;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      transition: transform 0.25s ease;
+    }
+
+    .lightbox-caption {
+      margin-top: 14px;
+      text-align: center;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .lightbox-wa {
+      margin-top: 10px;
+      background: var(--whatsapp);
+      color: #0b1a10;
+      padding: 9px 20px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      font-size: 1.3rem;
+      cursor: pointer;
+    }
+
+    .loader {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 50px 16px;
+      color: var(--gold);
+      font-size: 1rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="top-row">
+        <div class="brand-title">ONYX STONE <span>| أونيكس ستون</span></div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="saveAdminBtn" class="btn-save-admin">💾 حفظ التعديلات للشيت</button>
+          <span id="adminBadge" class="admin-pill" style="display:none;">وضع الإدارة</span>
+          <button class="btn-reset" id="resetBtn">الكل ↺</button>
+        </div>
+      </div>
+
+      <div class="filters-bar">
+        <select id="materialFilter" aria-label="اختر الخامة">
+          <option value="ALL">كل الخامات</option>
+        </select>
+
+        <select id="categoryFilter" aria-label="اختر بند الشغل">
+          <option value="ALL">كل البنود</option>
+        </select>
+
+        <input type="text" id="searchInput" placeholder="بحث..." aria-label="بحث سريع" />
+      </div>
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <span id="countText">جاري تحميل الكتالوج...</span>
+    <span>م. عمر عبدالعزيز | 01115112034</span>
+  </div>
+
+  <main id="gallery" class="gallery-grid">
+    <div class="loader">جاري تحميل صور وأعمال أونيكس ستون...</div>
+  </main>
+
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lbClose">&times;</button>
+    <img id="lbImg" src="" alt="" />
+    <div class="lightbox-caption" id="lbCaption"></div>
+    <a class="lightbox-wa" id="lbWa" href="#" target="_blank" rel="noopener">استفسار واتساب عن هذه الصورة</a>
+  </div>
+
+  <script>
+    const SHEET_ID = "1CwQ05Z_n4JmlimmNq4Xb90LN6R9A9JpnN3exp4xnQ";
+    const PUB_ID = "2PACX-1vSjOiQh9cyvXsw5TSvLZwEAHFRVtkTCjTsImmhM4AUlmnPOCEeUuOV3xRTK6MASiaQ5vRVO11_gNu1F";
+    const ADMIN_SYNC_URL = "https://script.google.com/macros/s/AKfycbww_FX3DHCEy1M23InpHBQKFy1_78WfPGE96MVeLoqQvF5z8N19hKgWfoOom80KYDZi/exec";
+    const ADMIN_SECRET = "omar_onyx_2026";
+
+    const CSV_CANDIDATES = [
+      `https://docs.google.com/spreadsheets/d/e/${PUB_ID}/pub?gid=0&single=true&output=csv`,
+      `https://docs.google.com/spreadsheets/d/e/${PUB_ID}/pub?output=csv`,
+      `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`,
+      `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`
+    ];
+
+    const SITE_BASE_URL = "https://onyxstonemarble-creator.github.io/onyx-stone/";
+    const WHATSAPP_NUMBER = "201115112034";
+    const HIDDEN_SHOWCASE_CAT = "07_عينات_الواجهة_المتنوعة";
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const IS_ADMIN = urlParams.get("admin") === "omar";
+
+    if (IS_ADMIN) {
+      document.getElementById("adminBadge").style.display = "inline-block";
+    }
+
+    const CATEGORY_LABELS = {
+      "01_مطابخ_وكونترات": "مطابخ وكونترات",
+      "02_حمامات_واحواض_وشورات": "حمامات واحواض وشورات",
+      "03_سلالم_وارضيات": "سلالم وارضيات",
+      "04_ديكورات": "ديكورات",
+      "05_واجهات_وحوائط": "واجهات وحوائط",
+      "06_طاولات_وخامات_المعرض": "طاولات وخامات المعرض",
+      "07_عينات_الواجهة_المتنوعة": "عينات الواجهة المتنوعة"
+    };
+
+    const GROUP_LABELS = {
+      "01_جرانيت_مصري": "جرانيت مصري",
+      "02_جرانيت_مستورد": "جرانيت مستورد",
+      "03_رخام_مصري": "رخام مصري",
+      "04_رخام_مستورد": "رخام مستورد",
+      "05_اخرى": "اخرى"
+    };
+
+    let allItems = [];
+    let pendingChanges = new Map();
+
+    function scrollToTopSmooth() {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function markDirty(item) {
+      pendingChanges.set(item.fileName, {
+        fileName: item.fileName,
+        featuredOrder: item.isFeatured ? item.featuredOrder : "",
+        rotation: item.rotation || 0
+      });
+      const btn = document.getElementById("saveAdminBtn");
+      btn.classList.add("dirty");
+      btn.textContent = `💾 حفظ التعديلات (${pendingChanges.size})`;
+    }
+
+    function cleanLabel(val, map) {
+      if (!val) return "";
+      if (map && map[val]) return map[val];
+      return val.replace(/^\d+_/, "").replace(/_/g, " ").trim();
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], cell = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') { inQuotes = !inQuotes; }
+        else if (ch === ',' && !inQuotes) { row.push(cell.trim()); cell = ""; }
+        else if ((ch === '\n' || (ch === '\r' && next === '\n')) && !inQuotes) {
+          if (ch === '\r') i++;
+          row.push(cell.trim());
+          rows.push(row);
+          row = []; cell = "";
+        } else { cell += ch; }
+      }
+      if (cell.length > 0 || row.length > 0) { row.push(cell.trim()); rows.push(row); }
+      return rows;
+    }
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildWhatsAppLink(item) {
+      const catInfo = item.publicCatLabel ? ` - بند (${item.publicCatLabel})` : "";
+      const directImageLink = `${SITE_BASE_URL}?img=${encodeURIComponent(item.fileName)}`;
+      const msg = `السلام عليكم م. عمر، أستفسر عن خامة (${item.material})${catInfo}\nكود الصورة: ${item.fileName}\nرابط الصورة: ${directImageLink}`;
+      return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+    }
+
+    async function fetchSheetData() {
+      for (const url of CSV_CANDIDATES) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const text = await res.text();
+          if (text && !text.trim().startsWith("<!DOCTYPE") && !text.trim().startsWith("<html")) {
+            const parsed = parseCSV(text);
+            if (parsed.length > 1) return parsed;
+          }
+        } catch (e) {}
+      }
+      return [];
+    }
+
+    function sortItemsByFeatured() {
+      allItems.sort((a, b) => {
+        const oa = a.isFeatured ? a.featuredOrder : (a.isShowcase ? 5000 + a.id : 999999 + a.id);
+        const ob = b.isFeatured ? b.featuredOrder : (b.isShowcase ? 5000 + b.id : 999999 + b.id);
+        return oa - ob;
+      });
+    }
+
+    async function loadCatalog() {
+      try {
+        const rows = await fetchSheetData();
+
+        allItems = rows.slice(1)
+          .filter(r => r[0] && r[4] && r[4].startsWith("http"))
+          .map((r, idx) => {
+            const fileName = r[0] || "";
+            const rawCat = r[1] || "";
+            const rawGroup = r[2] || "";
+            const material = r[3] || "خامة متنوعة";
+            const imgUrl = r[4] || "";
+            const featuredRaw = parseInt(r[6], 10);
+            const rotationRaw = parseInt(r[7], 10);
+            const isShowcase = rawCat === HIDDEN_SHOWCASE_CAT;
+            const hasFeatured = (!isNaN(featuredRaw) && featuredRaw > 0) || isShowcase;
+
+            return {
+              id: idx,
+              fileName,
+              rawCat,
+              isShowcase,
+              isFeatured: hasFeatured,
+              featuredOrder: (!isNaN(featuredRaw) && featuredRaw > 0) ? featuredRaw : (isShowcase ? 500 + idx : 999999),
+              rotation: !isNaN(rotationRaw) ? (rotationRaw % 360) : 0,
+              publicCatLabel: (isShowcase && !IS_ADMIN) ? "" : cleanLabel(rawCat, CATEGORY_LABELS),
+              rawGroup,
+              groupLabel: cleanLabel(rawGroup, GROUP_LABELS),
+              material,
+              imgUrl
+            };
+          });
+
+        sortItemsByFeatured();
+        populateMaterials();
+        populateCategories("ALL");
+        renderGallery();
+
+        const targetImg = urlParams.get("img");
+        if (targetImg) {
+          const found = allItems.find(i => i.fileName === targetImg || i.fileName.includes(targetImg));
+          if (found) {
+            const captionText = found.publicCatLabel
+              ? `${found.material} - ${found.publicCatLabel}`
+              : `${found.material}`;
+            openLightbox(found.imgUrl, captionText, buildWhatsAppLink(found), found.rotation);
+          }
+        }
+      } catch (err) {
+        document.getElementById("gallery").innerHTML =
+          '<div class="loader">حدث خطأ أثناء تحميل البيانات، يرجى تحديث الصفحة.</div>';
+      }
+    }
+
+    function populateMaterials() {
+      const matSelect = document.getElementById("materialFilter");
+      const grouped = {};
+      allItems.forEach(item => {
+        const g = item.groupLabel || "اخرى";
+        if (!grouped[g]) grouped[g] = new Set();
+        grouped[g].add(item.material);
+      });
+
+      const groupOrder = ["جرانيت مصري", "جرانيت مستورد", "رخام مصري", "رخام مستورد", "اخرى"];
+      const sortedGroups = Object.keys(grouped).sort((a, b) => {
+        const ia = groupOrder.indexOf(a), ib = groupOrder.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      matSelect.innerHTML = '<option value="ALL">كل الخامات</option>';
+      sortedGroups.forEach(gName => {
+        const optGroup = document.createElement("optgroup");
+        optGroup.label = gName;
+        Array.from(grouped[gName]).sort((a, b) => a.localeCompare(b, "ar")).forEach(mat => {
+          const opt = document.createElement("option");
+          opt.value = mat;
+          opt.textContent = mat;
+          optGroup.appendChild(opt);
+        });
+        matSelect.appendChild(optGroup);
+      });
+    }
+
+    function populateCategories(selectedMaterial) {
+      const catSelect = document.getElementById("categoryFilter");
+      const prevCat = catSelect.value;
+      const source = selectedMaterial === "ALL"
+        ? allItems
+        : allItems.filter(i => i.material === selectedMaterial);
+
+      const availableCats = new Map();
+      source.forEach(item => {
+        if (item.rawCat && (!item.isShowcase || IS_ADMIN)) {
+          availableCats.set(item.rawCat, item.publicCatLabel);
+        }
+      });
+
+      const sortedKeys = Array.from(availableCats.keys()).sort();
+      catSelect.innerHTML = '<option value="ALL">كل البنود</option>';
+      sortedKeys.forEach(k => {
+        const opt = document.createElement("option");
+        opt.value = k;
+        opt.textContent = availableCats.get(k);
+        catSelect.appendChild(opt);
+      });
+
+      catSelect.value = availableCats.has(prevCat) ? prevCat : "ALL";
+    }
+
+    window.toggleShowcase = function(id) {
+      const item = allItems.find(i => i.id === id);
+      if (!item) return;
+      if (item.isFeatured) {
+        item.isFeatured = false;
+        item.isShowcase = false;
+        item.featuredOrder = 999999;
+      } else {
+        const maxOrder = allItems.reduce((m, x) => x.isFeatured ? Math.max(m, x.featuredOrder) : m, 0);
+        item.isFeatured = true;
+        item.featuredOrder = maxOrder + 1;
+      }
+      sortItemsByFeatured();
+      markDirty(item);
+      renderGallery();
+    };
+
+    window.moveShowcase = function(id, dir) {
+      const featuredList = allItems.filter(i => i.isFeatured);
+      const pos = featuredList.findIndex(i => i.id === id);
+      if (pos === -1) return;
+      const targetPos = pos + dir;
+      if (targetPos < 0 || targetPos >= featuredList.length) return;
+
+      featuredList.forEach((x, index) => { x.featuredOrder = index + 1; });
+      const temp = featuredList[pos].featuredOrder;
+      featuredList[pos].featuredOrder = featuredList[targetPos].featuredOrder;
+      featuredList[targetPos].featuredOrder = temp;
+
+      markDirty(featuredList[pos]);
+      markDirty(featuredList[targetPos]);
+      sortItemsByFeatured();
+      renderGallery();
+    };
+
+    window.rotateImage = function(id) {
+      const item = allItems.find(i => i.id === id);
+      if (!item) return;
+      item.rotation = ((item.rotation || 0) + 90) % 360;
+      markDirty(item);
+      renderGallery();
+    };
+
+    document.getElementById("saveAdminBtn").addEventListener("click", async () => {
+      if (pendingChanges.size === 0) return;
+      const btn = document.getElementById("saveAdminBtn");
+      btn.textContent = "جاري الحفظ...";
+      try {
+        await fetch(ADMIN_SYNC_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            secret: ADMIN_SECRET,
+            updates: Array.from(pendingChanges.values())
+          })
+        });
+        pendingChanges.clear();
+        btn.classList.remove("dirty");
+        alert("تم حفظ الترتيب وتعديل زوايا الصور في الشيت بنجاح!");
+      } catch (e) {
+        alert("حدث خطأ أثناء الاتصال بالشيت، حاول مرة أخرى.");
+        btn.textContent = `💾 حفظ التعديلات (${pendingChanges.size})`;
+      }
+    });
+
+    function renderGallery() {
+      const selectedMat = document.getElementById("materialFilter").value;
+      const selectedCat = document.getElementById("categoryFilter").value;
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+
+      let filtered = allItems.filter(item => {
+        const matchMat = selectedMat === "ALL" || item.material === selectedMat;
+        const matchCat = selectedCat === "ALL" || (
+          selectedCat === HIDDEN_SHOWCASE_CAT ? item.isFeatured : item.rawCat === selectedCat
+        );
+        const matchSearch = !query ||
+          item.material.toLowerCase().includes(query) ||
+          item.publicCatLabel.toLowerCase().includes(query) ||
+          item.fileName.toLowerCase().includes(query);
+        return matchMat && matchCat && matchSearch;
+      });
+
+      if (selectedCat !== "ALL" && selectedCat !== HIDDEN_SHOWCASE_CAT && selectedMat === "ALL" && !query) {
+        filtered = shuffleArray(filtered);
+      }
+
+      document.getElementById("countText").textContent = `عرض ${filtered.length} من ${allItems.length} نموذج`;
+
+      const gallery = document.getElementById("gallery");
+      if (filtered.length === 0) {
+        gallery.innerHTML = '<div class="loader">لا توجد صور مطابقة لهذا الاختيار.</div>';
+        return;
+      }
+
+      gallery.innerHTML = filtered.map(item => {
+        const captionText = item.publicCatLabel
+          ? `${item.material} - ${item.publicCatLabel}`
+          : `${item.material}`;
+        const waHref = buildWhatsAppLink(item);
+        const badgeHtml = item.publicCatLabel
+          ? `<span class="badge-cat">${item.publicCatLabel}</span>`
+          : (IS_ADMIN && item.isFeatured ? `<span class="badge-cat">★ واجهة #${item.featuredOrder}</span>` : "");
+
+        const rotStyle = item.rotation ? `style="transform: rotate(${item.rotation}deg);"` : "";
+
+        const adminHtml = IS_ADMIN ? `
+          <div class="admin-controls">
+            <button class="adm-btn ${item.isFeatured ? 'remove-star' : 'active-star'}" onclick="toggleShowcase(${item.id})">
+              ${item.isFeatured ? '✕ إزالة' : '+ للواجهة ★'}
+            </button>
+            ${item.isFeatured ? `
+              <button class="adm-btn" title="تقديم" onclick="moveShowcase(${item.id}, -1)">⬆️</button>
+              <button class="adm-btn" title="تأخير" onclick="moveShowcase(${item.id}, 1)">⬇️</button>
+            ` : ''}
+            <button class="adm-btn" title="تدوير 90 درجة" onclick="rotateImage(${item.id})">↻ ${item.rotation || 0}°</button>
+          </div>
+        ` : "";
+
+        return `
+          <article class="card">
+            <div class="img-wrap" onclick="openLightbox('${item.imgUrl}', '${captionText}', '${waHref}', ${item.rotation || 0})">
+              <img src="${item.imgUrl}" alt="${item.material}" loading="lazy" ${rotStyle} />
+              ${badgeHtml}
+            </div>
+            <div class="card-body">
+              <div class="mat-name">${item.material}</div>
+              <div class="mat-group">${item.groupLabel}</div>
+              ${adminHtml}
+              <div class="wa-btn">
+                <a href="${waHref}" target="_blank" rel="noopener">استفسار واتساب</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("materialFilter").addEventListener("change", (e) => {
+      populateCategories(e.target.value);
+      renderGallery();
+      scrollToTopSmooth();
+    });
+
+    document.getElementById("categoryFilter").addEventListener("change", () => {
+      renderGallery();
+      scrollToTopSmooth();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", () => {
+      renderGallery();
+      scrollToTopSmooth();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("materialFilter").value = "ALL";
+      populateCategories("ALL");
+      document.getElementById("categoryFilter").value = "ALL";
+      renderGallery();
+      scrollToTopSmooth();
+    });
+
+    function openLightbox(src, caption, waHref, rotation) {
+      const lbImg = document.getElementById("lbImg");
+      lbImg.src = src;
+      lbImg.style.transform = rotation ? `rotate(${rotation}deg)` : "none";
+      document.getElementById("lbCaption").textContent = caption;
+      document.getElementById("lbWa").href = waHref || "#";
+      document.getElementById("lightbox").classList.add("open");
+    }
+
+    document.getElementById("lbClose").addEventListener("click", () => {
+      document.getElementById("lightbox").classList.remove("open");
+    });
+
+    document.getElementById("lightbox").addEventListener("click", (e) => {
+      if (e.target.id === "lightbox") {
+        document.getElementById("lightbox").classList.remove("open");
+      }
+    });
+
+    loadCatalog();
+  </script>
+</body>
+</html>
