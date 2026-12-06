@@ -6,6 +6,8 @@
   <title>أونيكس ستون | كتالوج الرخام والجرانيت والكوارتز</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin />
+  <link rel="preconnect" href="https://drive.google.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
@@ -149,7 +151,7 @@
 
     .gallery-grid {
       max-width: 1280px;
-      margin: 0 auto 40px;
+      margin: 0 auto 20px;
       padding: 0 10px;
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -174,11 +176,11 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: transform 0.2s, border-color 0.2s;
+      content-visibility: auto;
+      contain-intrinsic-size: 280px;
     }
 
     .card:hover {
-      transform: translateY(-3px);
       border-color: var(--gold);
     }
 
@@ -196,7 +198,6 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      transition: transform 0.3s ease;
     }
 
     .badge-cat {
@@ -280,10 +281,15 @@
       font-size: 0.78rem;
       padding: 7px 6px;
       border-radius: 8px;
-      transition: opacity 0.2s;
     }
 
-    .wa-btn a:hover { opacity: 0.9; }
+    .load-more-sentinel {
+      height: 40px;
+      margin-bottom: 30px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
 
     .lightbox {
       position: fixed;
@@ -359,7 +365,7 @@
         <div style="display:flex;align-items:center;gap:6px;">
           <button id="saveAdminBtn" class="btn-save-admin">💾 حفظ التعديلات للشيت</button>
           <span id="adminBadge" class="admin-pill" style="display:none;">وضع الإدارة</span>
-          <button class="btn-reset" id="resetBtn">الكل ↺</button>
+          <button class="btn-reset" id="resetBtn">الواجهة ↺</button>
         </div>
       </div>
 
@@ -385,6 +391,7 @@
   <main id="gallery" class="gallery-grid">
     <div class="loader">جاري تحميل صور وأعمال أونيكس ستون...</div>
   </main>
+  <div id="scrollSentinel" class="load-more-sentinel"></div>
 
   <div class="lightbox" id="lightbox">
     <button class="lightbox-close" id="lbClose">&times;</button>
@@ -398,26 +405,28 @@
     const PUB_ID = "2PACX-1vSjOiQh9cyvXsw5TSvLZwEAHFRVtkTCjTsImmhM4AUlmnPOCEeUuOV3xRTK6MASiaQ5vRVO11_gNu1F";
     const ADMIN_SYNC_URL = "https://script.google.com/macros/s/AKfycbww_FX3DHCEy1M23InpHBQKFy1_78WfPGE96MVeLoqQvF5z8N19hKgWfoOom80KYDZi/exec";
     const ADMIN_SECRET = "omar_onyx_2026";
+    const CACHE_KEY = "onyx_stone_catalog_cache_v2";
 
     const CSV_CANDIDATES = [
       `https://docs.google.com/spreadsheets/d/e/${PUB_ID}/pub?gid=0&single=true&output=csv`,
-      `https://docs.google.com/spreadsheets/d/e/${PUB_ID}/pub?output=csv`,
       `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`,
+      `https://docs.google.com/spreadsheets/d/e/${PUB_ID}/pub?output=csv`,
       `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`
     ];
 
     const SITE_BASE_URL = "https://onyxstonemarble-creator.github.io/onyx-stone/";
     const WHATSAPP_NUMBER = "201115112034";
     const SHOWCASE_FILTER_KEY = "__SHOWCASE__";
+    const BATCH_SIZE = 24;
 
     const urlParams = new URLSearchParams(window.location.search);
     const IS_ADMIN = urlParams.get("admin") === "omar";
 
     if (IS_ADMIN) {
       document.getElementById("adminBadge").style.display = "inline-block";
+      document.getElementById("resetBtn").textContent = "الكل ↺";
     }
 
-    // دالة ذكية لاكتشاف بند عينات الواجهة مهما اختلفت الهاء أو التاء المربوطة أو المسافات
     function isShowcaseCategory(rawCat) {
       if (!rawCat) return false;
       const norm = rawCat.replace(/_/g, " ").replace(/ة/g, "ه").trim();
@@ -442,6 +451,8 @@
     };
 
     let allItems = [];
+    let currentFiltered = [];
+    let renderedCount = 0;
     let pendingChanges = new Map();
 
     function scrollToTopSmooth() {
@@ -501,19 +512,50 @@
       return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
     }
 
-    async function fetchSheetData() {
-      for (const url of CSV_CANDIDATES) {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) continue;
-          const text = await res.text();
-          if (text && !text.trim().startsWith("<!DOCTYPE") && !text.trim().startsWith("<html")) {
-            const parsed = parseCSV(text);
-            if (parsed.length > 1) return parsed;
-          }
-        } catch (e) {}
-      }
-      return [];
+    async function fetchSheetDataFast() {
+      const requests = CSV_CANDIDATES.map(async (url) => {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("bad status");
+        const text = await res.text();
+        if (!text || text.trim().startsWith("<!DOCTYPE") || text.trim().startsWith("<html")) {
+          throw new Error("html response");
+        }
+        const parsed = parseCSV(text);
+        if (parsed.length <= 1) throw new Error("empty csv");
+        return parsed;
+      });
+      return Promise.any(requests);
+    }
+
+    function buildItemsFromRows(rows) {
+      return rows.slice(1)
+        .filter(r => r[0] && r[4] && r[4].startsWith("http"))
+        .map((r, idx) => {
+          const fileName = r[0] || "";
+          const rawCat = r[1] || "";
+          const rawGroup = r[2] || "";
+          const material = r[3] || "خامة متنوعة";
+          const imgUrl = r[4] || "";
+          const featuredRaw = parseInt(r[6], 10);
+          const rotationRaw = parseInt(r[7], 10);
+          const isShowcase = isShowcaseCategory(rawCat);
+          const hasFeatured = (!isNaN(featuredRaw) && featuredRaw > 0) || isShowcase;
+
+          return {
+            id: idx,
+            fileName,
+            rawCat,
+            isShowcase,
+            isFeatured: hasFeatured,
+            featuredOrder: (!isNaN(featuredRaw) && featuredRaw > 0) ? featuredRaw : (isShowcase ? 500 + idx : 999999),
+            rotation: !isNaN(rotationRaw) ? (rotationRaw % 360) : 0,
+            publicCatLabel: (isShowcase && !IS_ADMIN) ? "" : cleanLabel(rawCat, CATEGORY_LABELS),
+            rawGroup,
+            groupLabel: cleanLabel(rawGroup, GROUP_LABELS),
+            material,
+            imgUrl
+          };
+        });
     }
 
     function sortItemsByFeatured() {
@@ -524,62 +566,55 @@
       });
     }
 
+    function applyRowsToUI(rows) {
+      allItems = buildItemsFromRows(rows);
+      sortItemsByFeatured();
+      populateMaterials();
+      populateCategories("ALL");
+      renderGallery();
+
+      const targetImg = urlParams.get("img");
+      if (targetImg && !document.getElementById("lightbox").classList.contains("open")) {
+        const found = allItems.find(i => i.fileName === targetImg || i.fileName.includes(targetImg));
+        if (found) {
+          const captionText = found.publicCatLabel
+            ? `${found.material} - ${found.publicCatLabel}`
+            : `${found.material}`;
+          openLightbox(found.imgUrl, captionText, buildWhatsAppLink(found), found.rotation);
+        }
+      }
+    }
+
     async function loadCatalog() {
+      let hadCache = false;
       try {
-        const rows = await fetchSheetData();
-
-        allItems = rows.slice(1)
-          .filter(r => r[0] && r[4] && r[4].startsWith("http"))
-          .map((r, idx) => {
-            const fileName = r[0] || "";
-            const rawCat = r[1] || "";
-            const rawGroup = r[2] || "";
-            const material = r[3] || "خامة متنوعة";
-            const imgUrl = r[4] || "";
-            const featuredRaw = parseInt(r[6], 10);
-            const rotationRaw = parseInt(r[7], 10);
-            const isShowcase = isShowcaseCategory(rawCat);
-            const hasFeatured = (!isNaN(featuredRaw) && featuredRaw > 0) || isShowcase;
-
-            return {
-              id: idx,
-              fileName,
-              rawCat,
-              isShowcase,
-              isFeatured: hasFeatured,
-              featuredOrder: (!isNaN(featuredRaw) && featuredRaw > 0) ? featuredRaw : (isShowcase ? 500 + idx : 999999),
-              rotation: !isNaN(rotationRaw) ? (rotationRaw % 360) : 0,
-              publicCatLabel: (isShowcase && !IS_ADMIN) ? "" : cleanLabel(rawCat, CATEGORY_LABELS),
-              rawGroup,
-              groupLabel: cleanLabel(rawGroup, GROUP_LABELS),
-              material,
-              imgUrl
-            };
-          });
-
-        sortItemsByFeatured();
-        populateMaterials();
-        populateCategories("ALL");
-        renderGallery();
-
-        const targetImg = urlParams.get("img");
-        if (targetImg) {
-          const found = allItems.find(i => i.fileName === targetImg || i.fileName.includes(targetImg));
-          if (found) {
-            const captionText = found.publicCatLabel
-              ? `${found.material} - ${found.publicCatLabel}`
-              : `${found.material}`;
-            openLightbox(found.imgUrl, captionText, buildWhatsAppLink(found), found.rotation);
+        const cached = localStorage.getItem(CACHE_KEY);
+        if (cached) {
+          const cachedRows = JSON.parse(cached);
+          if (Array.isArray(cachedRows) && cachedRows.length > 1) {
+            applyRowsToUI(cachedRows);
+            hadCache = true;
           }
         }
+      } catch (e) {}
+
+      try {
+        const freshRows = await fetchSheetDataFast();
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(freshRows)); } catch (e) {}
+        if (!hadCache || pendingChanges.size === 0) {
+          applyRowsToUI(freshRows);
+        }
       } catch (err) {
-        document.getElementById("gallery").innerHTML =
-          '<div class="loader">حدث خطأ أثناء تحميل البيانات، يرجى تحديث الصفحة.</div>';
+        if (!hadCache) {
+          document.getElementById("gallery").innerHTML =
+            '<div class="loader">حدث خطأ أثناء تحميل البيانات، يرجى تحديث الصفحة.</div>';
+        }
       }
     }
 
     function populateMaterials() {
       const matSelect = document.getElementById("materialFilter");
+      const prevMat = matSelect.value;
       const grouped = {};
       allItems.forEach(item => {
         const g = item.groupLabel || "اخرى";
@@ -605,6 +640,7 @@
         });
         matSelect.appendChild(optGroup);
       });
+      if (prevMat) matSelect.value = prevMat;
     }
 
     function populateCategories(selectedMaterial) {
@@ -694,6 +730,7 @@
           })
         });
         pendingChanges.clear();
+        try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
         btn.classList.remove("dirty");
         alert("تم حفظ الترتيب وتعديل زوايا الصور في الشيت بنجاح!");
       } catch (e) {
@@ -702,77 +739,118 @@
       }
     });
 
+    function buildCardHTML(item, indexInList) {
+      const captionText = item.publicCatLabel
+        ? `${item.material} - ${item.publicCatLabel}`
+        : `${item.material}`;
+      const waHref = buildWhatsAppLink(item);
+      const badgeHtml = item.publicCatLabel
+        ? `<span class="badge-cat">${item.publicCatLabel}</span>`
+        : (IS_ADMIN && item.isFeatured ? `<span class="badge-cat">★ واجهة #${item.featuredOrder}</span>` : "");
+
+      const rotStyle = item.rotation ? `style="transform: rotate(${item.rotation}deg);"` : "";
+      const loadingAttr = indexInList < 8 ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"';
+
+      const adminHtml = IS_ADMIN ? `
+        <div class="admin-controls">
+          <button class="adm-btn ${item.isFeatured ? 'remove-star' : 'active-star'}" onclick="toggleShowcase(${item.id})">
+            ${item.isFeatured ? '✕ إزالة' : '+ للواجهة ★'}
+          </button>
+          ${item.isFeatured ? `
+            <button class="adm-btn" title="تقديم" onclick="moveShowcase(${item.id}, -1)">⬆️</button>
+            <button class="adm-btn" title="تأخير" onclick="moveShowcase(${item.id}, 1)">⬇️</button>
+          ` : ''}
+          <button class="adm-btn" title="تدوير 90 درجة" onclick="rotateImage(${item.id})">↻ ${item.rotation || 0}°</button>
+        </div>
+      ` : "";
+
+      return `
+        <article class="card">
+          <div class="img-wrap" onclick="openLightbox('${item.imgUrl}', '${captionText}', '${waHref}', ${item.rotation || 0})">
+            <img src="${item.imgUrl}" alt="${item.material}" ${loadingAttr} ${rotStyle} />
+            ${badgeHtml}
+          </div>
+          <div class="card-body">
+            <div class="mat-name">${item.material}</div>
+            <div class="mat-group">${item.groupLabel}</div>
+            ${adminHtml}
+            <div class="wa-btn">
+              <a href="${waHref}" target="_blank" rel="noopener">استفسار واتساب</a>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function appendNextBatch() {
+      if (renderedCount >= currentFiltered.length) return;
+      const gallery = document.getElementById("gallery");
+      const nextSlice = currentFiltered.slice(renderedCount, renderedCount + BATCH_SIZE);
+      const html = nextSlice.map((item, idx) => buildCardHTML(item, renderedCount + idx)).join("");
+      gallery.insertAdjacentHTML("beforeend", html);
+      renderedCount += nextSlice.length;
+
+      const sentinel = document.getElementById("scrollSentinel");
+      sentinel.textContent = renderedCount < currentFiltered.length
+        ? `عرض ${renderedCount} من ${currentFiltered.length} — انزل للمزيد...`
+        : "";
+    }
+
     function renderGallery() {
       const selectedMat = document.getElementById("materialFilter").value;
       const selectedCat = document.getElementById("categoryFilter").value;
       const query = document.getElementById("searchInput").value.trim().toLowerCase();
 
-      let filtered = allItems.filter(item => {
-        const matchMat = selectedMat === "ALL" || item.material === selectedMat;
-        const matchCat = selectedCat === "ALL" || (
-          selectedCat === SHOWCASE_FILTER_KEY ? item.isFeatured : item.rawCat === selectedCat
-        );
-        const matchSearch = !query ||
-          item.material.toLowerCase().includes(query) ||
-          item.publicCatLabel.toLowerCase().includes(query) ||
-          item.fileName.toLowerCase().includes(query);
-        return matchMat && matchCat && matchSearch;
-      });
+      const isDefaultHome = selectedMat === "ALL" && selectedCat === "ALL" && !query;
+
+      let filtered;
+      if (!IS_ADMIN && isDefaultHome) {
+        // في رابط العملاء عند الفتح الافتراضي: تظهر صور الواجهة المحددة فقط
+        filtered = allItems.filter(item => item.isFeatured);
+      } else {
+        filtered = allItems.filter(item => {
+          const matchMat = selectedMat === "ALL" || item.material === selectedMat;
+          const matchCat = selectedCat === "ALL" || (
+            selectedCat === SHOWCASE_FILTER_KEY ? item.isFeatured : item.rawCat === selectedCat
+          );
+          const matchSearch = !query ||
+            item.material.toLowerCase().includes(query) ||
+            item.publicCatLabel.toLowerCase().includes(query) ||
+            item.fileName.toLowerCase().includes(query);
+          return matchMat && matchCat && matchSearch;
+        });
+      }
 
       if (selectedCat !== "ALL" && selectedCat !== SHOWCASE_FILTER_KEY && selectedMat === "ALL" && !query) {
         filtered = shuffleArray(filtered);
       }
 
-      document.getElementById("countText").textContent = `عرض ${filtered.length} من ${allItems.length} نموذج`;
+      currentFiltered = filtered;
+      renderedCount = 0;
+
+      if (!IS_ADMIN && isDefaultHome) {
+        document.getElementById("countText").textContent = `مختارات أونيكس ستون (${filtered.length} نموذج) — اختر خامة أو بند لتصفح كل الأعمال`;
+      } else {
+        document.getElementById("countText").textContent = `عرض ${filtered.length} من ${allItems.length} نموذج`;
+      }
 
       const gallery = document.getElementById("gallery");
       if (filtered.length === 0) {
         gallery.innerHTML = '<div class="loader">لا توجد صور مطابقة لهذا الاختيار.</div>';
+        document.getElementById("scrollSentinel").textContent = "";
         return;
       }
 
-      gallery.innerHTML = filtered.map(item => {
-        const captionText = item.publicCatLabel
-          ? `${item.material} - ${item.publicCatLabel}`
-          : `${item.material}`;
-        const waHref = buildWhatsAppLink(item);
-        const badgeHtml = item.publicCatLabel
-          ? `<span class="badge-cat">${item.publicCatLabel}</span>`
-          : (IS_ADMIN && item.isFeatured ? `<span class="badge-cat">★ واجهة #${item.featuredOrder}</span>` : "");
-
-        const rotStyle = item.rotation ? `style="transform: rotate(${item.rotation}deg);"` : "";
-
-        const adminHtml = IS_ADMIN ? `
-          <div class="admin-controls">
-            <button class="adm-btn ${item.isFeatured ? 'remove-star' : 'active-star'}" onclick="toggleShowcase(${item.id})">
-              ${item.isFeatured ? '✕ إزالة' : '+ للواجهة ★'}
-            </button>
-            ${item.isFeatured ? `
-              <button class="adm-btn" title="تقديم" onclick="moveShowcase(${item.id}, -1)">⬆️</button>
-              <button class="adm-btn" title="تأخير" onclick="moveShowcase(${item.id}, 1)">⬇️</button>
-            ` : ''}
-            <button class="adm-btn" title="تدوير 90 درجة" onclick="rotateImage(${item.id})">↻ ${item.rotation || 0}°</button>
-          </div>
-        ` : "";
-
-        return `
-          <article class="card">
-            <div class="img-wrap" onclick="openLightbox('${item.imgUrl}', '${captionText}', '${waHref}', ${item.rotation || 0})">
-              <img src="${item.imgUrl}" alt="${item.material}" loading="lazy" ${rotStyle} />
-              ${badgeHtml}
-            </div>
-            <div class="card-body">
-              <div class="mat-name">${item.material}</div>
-              <div class="mat-group">${item.groupLabel}</div>
-              ${adminHtml}
-              <div class="wa-btn">
-                <a href="${waHref}" target="_blank" rel="noopener">استفسار واتساب</a>
-              </div>
-            </div>
-          </article>
-        `;
-      }).join("");
+      gallery.innerHTML = "";
+      appendNextBatch();
     }
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        appendNextBatch();
+      }
+    }, { rootMargin: "400px" });
+    observer.observe(document.getElementById("scrollSentinel"));
 
     document.getElementById("materialFilter").addEventListener("change", (e) => {
       populateCategories(e.target.value);
