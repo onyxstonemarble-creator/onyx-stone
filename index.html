@@ -18,6 +18,7 @@
       --muted: #9aa3b2;
       --border: #2c3340;
       --whatsapp: #25d366;
+      --danger: #e05252;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
@@ -45,7 +46,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
     .brand-title {
@@ -67,9 +69,31 @@
       color: var(--gold);
       border: 1px solid var(--gold);
       font-size: 0.7rem;
-      padding: 1px 8px;
+      padding: 2px 8px;
       border-radius: 12px;
       font-weight: 700;
+    }
+
+    .btn-save-admin {
+      background: var(--gold);
+      color: #111;
+      border: none;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-weight: 800;
+      font-size: 0.76rem;
+      cursor: pointer;
+      display: none;
+    }
+
+    .btn-save-admin.dirty {
+      display: inline-block;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
     }
 
     .btn-reset {
@@ -175,8 +199,6 @@
       transition: transform 0.3s ease;
     }
 
-    .card:hover .img-wrap img { transform: scale(1.04); }
-
     .badge-cat {
       position: absolute;
       top: 6px;
@@ -192,6 +214,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      z-index: 2;
     }
 
     .card-body {
@@ -214,6 +237,33 @@
       color: var(--muted);
     }
 
+    .admin-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .adm-btn {
+      flex: 1;
+      min-width: 44px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 5px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .adm-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .adm-btn.active-star { background: rgba(212, 175, 55, 0.2); border-color: var(--gold); color: var(--gold); }
+    .adm-btn.remove-star { border-color: var(--danger); color: var(--danger); }
+
     .wa-btn {
       margin-top: auto;
       padding-top: 6px;
@@ -224,415 +274,4 @@
       align-items: center;
       justify-content: center;
       background: var(--whatsapp);
-      color: #0b1a10;
-      text-decoration: none;
-      font-weight: 800;
-      font-size: 0.78rem;
-      padding: 7px 6px;
-      border-radius: 8px;
-      transition: opacity 0.2s;
-    }
-
-    .wa-btn a:hover { opacity: 0.9; }
-
-    .lightbox {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.94);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      z-index: 999;
-      padding: 16px;
-    }
-
-    .lightbox.open { display: flex; }
-
-    .lightbox img {
-      max-width: 95vw;
-      max-height: 75vh;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-    }
-
-    .lightbox-caption {
-      margin-top: 10px;
-      text-align: center;
-      color: var(--text);
-      font-weight: 700;
-      font-size: 0.9rem;
-    }
-
-    .lightbox-wa {
-      margin-top: 10px;
-      background: var(--whatsapp);
-      color: #0b1a10;
-      padding: 9px 20px;
-      border-radius: 10px;
-      text-decoration: none;
-      font-weight: 800;
-      font-size: 0.9rem;
-    }
-
-    .lightbox-close {
-      position: absolute;
-      top: 14px;
-      left: 16px;
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 50%;
-      width: 38px;
-      height: 38px;
-      font-size: 1.3rem;
-      cursor: pointer;
-    }
-
-    .loader {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 50px 16px;
-      color: var(--gold);
-      font-size: 1rem;
-      font-weight: 700;
-    }
-  </style>
-</head>
-<body>
-
-  <header>
-    <div class="header-inner">
-      <div class="top-row">
-        <div class="brand-title">ONYX STONE <span>| أونيكس ستون</span></div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span id="adminBadge" class="admin-pill" style="display:none;">وضع الإدارة</span>
-          <button class="btn-reset" id="resetBtn">الكل ↺</button>
-        </div>
-      </div>
-
-      <div class="filters-bar">
-        <select id="materialFilter" aria-label="اختر الخامة">
-          <option value="ALL">كل الخامات</option>
-        </select>
-
-        <select id="categoryFilter" aria-label="اختر بند الشغل">
-          <option value="ALL">كل البنود</option>
-        </select>
-
-        <input type="text" id="searchInput" placeholder="بحث..." aria-label="بحث سريع" />
-      </div>
-    </div>
-  </header>
-
-  <div class="status-bar">
-    <span id="countText">جاري تحميل الكتالوج...</span>
-    <span>م. عمر عبدالعزيز | 01115112034</span>
-  </div>
-
-  <main id="gallery" class="gallery-grid">
-    <div class="loader">جاري تحميل صور وأعمال أونيكس ستون...</div>
-  </main>
-
-  <div class="lightbox" id="lightbox">
-    <button class="lightbox-close" id="lbClose">&times;</button>
-    <img id="lbImg" src="" alt="" />
-    <div class="lightbox-caption" id="lbCaption"></div>
-    <a class="lightbox-wa" id="lbWa" href="#" target="_blank" rel="noopener">استفسار واتساب عن هذه الصورة</a>
-  </div>
-
-  <script>
-    const SHEET_ID = "1CwQ05Z_n4JmlimmNq4Xb90LN6R9A9JpnN3exp4xnQ";
-    const PUB_ID = "2PACX-1vSjOiQh9cyvXsw5TSvLZwEAHFRVtkTCjTsImmhM4AUlmnPOCEeUuOV3xRTK6MASiaQ5vRVO11_gNu1F";
-    const CSV_CANDIDATES = [
-      `https://docs.google.com/spreadsheets/d/e/${PUB_ID}/pub?gid=0&single=true&output=csv`,
-      `https://docs.google.com/spreadsheets/d/e/${PUB_ID}/pub?output=csv`,
-      `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`,
-      `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`
-    ];
-
-    const SITE_BASE_URL = "https://onyxstonemarble-creator.github.io/onyx-stone/";
-    const WHATSAPP_NUMBER = "201115112034";
-    const HIDDEN_SHOWCASE_CAT = "07_عينات_الواجهة_المتنوعة";
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const IS_ADMIN = urlParams.get("admin") === "omar";
-
-    if (IS_ADMIN) {
-      document.getElementById("adminBadge").style.display = "inline-block";
-    }
-
-    const CATEGORY_LABELS = {
-      "01_مطابخ_وكونترات": "مطابخ وكونترات",
-      "02_حمامات_واحواض_وشورات": "حمامات واحواض وشورات",
-      "03_سلالم_وارضيات": "سلالم وارضيات",
-      "04_ديكورات": "ديكورات",
-      "05_واجهات_وحوائط": "واجهات وحوائط",
-      "06_طاولات_وخامات_المعرض": "طاولات وخامات المعرض",
-      "07_عينات_الواجهة_المتنوعة": "عينات الواجهة المتنوعة"
-    };
-
-    const GROUP_LABELS = {
-      "01_جرانيت_مصري": "جرانيت مصري",
-      "02_جرانيت_مستورد": "جرانيت مستورد",
-      "03_رخام_مصري": "رخام مصري",
-      "04_رخام_مستورد": "رخام مستورد",
-      "05_اخرى": "اخرى"
-    };
-
-    let allItems = [];
-
-    function cleanLabel(val, map) {
-      if (!val) return "";
-      if (map && map[val]) return map[val];
-      return val.replace(/^\d+_/, "").replace(/_/g, " ").trim();
-    }
-
-    function parseCSV(text) {
-      const rows = [];
-      let row = [], cell = "", inQuotes = false;
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i], next = text[i + 1];
-        if (ch === '"' && inQuotes && next === '"') { cell += '"'; i++; }
-        else if (ch === '"') { inQuotes = !inQuotes; }
-        else if (ch === ',' && !inQuotes) { row.push(cell.trim()); cell = ""; }
-        else if ((ch === '\n' || (ch === '\r' && next === '\n')) && !inQuotes) {
-          if (ch === '\r') i++;
-          row.push(cell.trim());
-          rows.push(row);
-          row = []; cell = "";
-        } else { cell += ch; }
-      }
-      if (cell.length > 0 || row.length > 0) { row.push(cell.trim()); rows.push(row); }
-      return rows;
-    }
-
-    function shuffleArray(arr) {
-      const copy = arr.slice();
-      for (let i = copy.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy;
-    }
-
-    function buildWhatsAppLink(item) {
-      const catInfo = item.publicCatLabel ? ` - بند (${item.publicCatLabel})` : "";
-      const directImageLink = `${SITE_BASE_URL}?img=${encodeURIComponent(item.fileName)}`;
-      const msg = `السلام عليكم م. عمر، أستفسر عن خامة (${item.material})${catInfo}\nكود الصورة: ${item.fileName}\nرابط الصورة: ${directImageLink}`;
-      return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
-    }
-
-    async function fetchSheetData() {
-      for (const url of CSV_CANDIDATES) {
-        try {
-          const res = await fetch(url);
-          if (!res.ok) continue;
-          const text = await res.text();
-          if (text && !text.trim().startsWith("<!DOCTYPE") && !text.trim().startsWith("<html")) {
-            const parsed = parseCSV(text);
-            if (parsed.length > 1) return parsed;
-          }
-        } catch (e) {}
-      }
-      return [];
-    }
-
-    async function loadCatalog() {
-      try {
-        const rows = await fetchSheetData();
-
-        allItems = rows.slice(1)
-          .filter(r => r[0] && r[4] && r[4].startsWith("http"))
-          .map((r, idx) => {
-            const fileName = r[0] || "";
-            const rawCat = r[1] || "";
-            const rawGroup = r[2] || "";
-            const material = r[3] || "خامة متنوعة";
-            const imgUrl = r[4] || "";
-            const featuredRaw = parseInt(r[6], 10);
-            const hasFeatured = !isNaN(featuredRaw) && featuredRaw > 0;
-            const isShowcase = rawCat === HIDDEN_SHOWCASE_CAT;
-
-            return {
-              id: idx,
-              fileName,
-              rawCat,
-              isShowcase,
-              publicCatLabel: (isShowcase && !IS_ADMIN) ? "" : cleanLabel(rawCat, CATEGORY_LABELS),
-              rawGroup,
-              groupLabel: cleanLabel(rawGroup, GROUP_LABELS),
-              material,
-              imgUrl,
-              featuredOrder: hasFeatured ? featuredRaw : (isShowcase ? 5000 + idx : 999999 + idx)
-            };
-          });
-
-        allItems.sort((a, b) => a.featuredOrder - b.featuredOrder);
-
-        populateMaterials();
-        populateCategories("ALL");
-        renderGallery();
-
-        const targetImg = urlParams.get("img");
-        if (targetImg) {
-          const found = allItems.find(i => i.fileName === targetImg || i.fileName.includes(targetImg));
-          if (found) {
-            const captionText = found.publicCatLabel
-              ? `${found.material} - ${found.publicCatLabel}`
-              : `${found.material}`;
-            openLightbox(found.imgUrl, captionText, buildWhatsAppLink(found));
-          }
-        }
-      } catch (err) {
-        document.getElementById("gallery").innerHTML =
-          '<div class="loader">حدث خطأ أثناء تحميل البيانات، يرجى تحديث الصفحة.</div>';
-      }
-    }
-
-    function populateMaterials() {
-      const matSelect = document.getElementById("materialFilter");
-      const grouped = {};
-      allItems.forEach(item => {
-        const g = item.groupLabel || "اخرى";
-        if (!grouped[g]) grouped[g] = new Set();
-        grouped[g].add(item.material);
-      });
-
-      const groupOrder = ["جرانيت مصري", "جرانيت مستورد", "رخام مصري", "رخام مستورد", "اخرى"];
-      const sortedGroups = Object.keys(grouped).sort((a, b) => {
-        const ia = groupOrder.indexOf(a), ib = groupOrder.indexOf(b);
-        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-      });
-
-      matSelect.innerHTML = '<option value="ALL">كل الخامات</option>';
-      sortedGroups.forEach(gName => {
-        const optGroup = document.createElement("optgroup");
-        optGroup.label = gName;
-        Array.from(grouped[gName]).sort((a, b) => a.localeCompare(b, "ar")).forEach(mat => {
-          const opt = document.createElement("option");
-          opt.value = mat;
-          opt.textContent = mat;
-          optGroup.appendChild(opt);
-        });
-        matSelect.appendChild(optGroup);
-      });
-    }
-
-    function populateCategories(selectedMaterial) {
-      const catSelect = document.getElementById("categoryFilter");
-      const prevCat = catSelect.value;
-      const source = selectedMaterial === "ALL"
-        ? allItems
-        : allItems.filter(i => i.material === selectedMaterial);
-
-      const availableCats = new Map();
-      source.forEach(item => {
-        if (item.rawCat && (!item.isShowcase || IS_ADMIN)) {
-          availableCats.set(item.rawCat, item.publicCatLabel);
-        }
-      });
-
-      const sortedKeys = Array.from(availableCats.keys()).sort();
-      catSelect.innerHTML = '<option value="ALL">كل البنود</option>';
-      sortedKeys.forEach(k => {
-        const opt = document.createElement("option");
-        opt.value = k;
-        opt.textContent = availableCats.get(k);
-        catSelect.appendChild(opt);
-      });
-
-      catSelect.value = availableCats.has(prevCat) ? prevCat : "ALL";
-    }
-
-    function renderGallery() {
-      const selectedMat = document.getElementById("materialFilter").value;
-      const selectedCat = document.getElementById("categoryFilter").value;
-      const query = document.getElementById("searchInput").value.trim().toLowerCase();
-
-      let filtered = allItems.filter(item => {
-        const matchMat = selectedMat === "ALL" || item.material === selectedMat;
-        const matchCat = selectedCat === "ALL" || item.rawCat === selectedCat;
-        const matchSearch = !query ||
-          item.material.toLowerCase().includes(query) ||
-          item.publicCatLabel.toLowerCase().includes(query) ||
-          item.fileName.toLowerCase().includes(query);
-        return matchMat && matchCat && matchSearch;
-      });
-
-      if (selectedCat !== "ALL" && selectedMat === "ALL" && !query) {
-        filtered = shuffleArray(filtered);
-      }
-
-      document.getElementById("countText").textContent = `عرض ${filtered.length} من ${allItems.length} نموذج`;
-
-      const gallery = document.getElementById("gallery");
-      if (filtered.length === 0) {
-        gallery.innerHTML = '<div class="loader">لا توجد صور مطابقة لهذا الاختيار.</div>';
-        return;
-      }
-
-      gallery.innerHTML = filtered.map(item => {
-        const captionText = item.publicCatLabel
-          ? `${item.material} - ${item.publicCatLabel}`
-          : `${item.material}`;
-        const waHref = buildWhatsAppLink(item);
-        const badgeHtml = item.publicCatLabel
-          ? `<span class="badge-cat">${item.publicCatLabel}</span>`
-          : "";
-
-        return `
-          <article class="card">
-            <div class="img-wrap" onclick="openLightbox('${item.imgUrl}', '${captionText}', '${waHref}')">
-              <img src="${item.imgUrl}" alt="${item.material}" loading="lazy" />
-              ${badgeHtml}
-            </div>
-            <div class="card-body">
-              <div class="mat-name">${item.material}</div>
-              <div class="mat-group">${item.groupLabel}</div>
-              <div class="wa-btn">
-                <a href="${waHref}" target="_blank" rel="noopener">استفسار واتساب</a>
-              </div>
-            </div>
-          </article>
-        `;
-      }).join("");
-    }
-
-    document.getElementById("materialFilter").addEventListener("change", (e) => {
-      populateCategories(e.target.value);
-      renderGallery();
-    });
-
-    document.getElementById("categoryFilter").addEventListener("change", renderGallery);
-    document.getElementById("searchInput").addEventListener("input", renderGallery);
-
-    document.getElementById("resetBtn").addEventListener("click", () => {
-      document.getElementById("searchInput").value = "";
-      document.getElementById("materialFilter").value = "ALL";
-      populateCategories("ALL");
-      document.getElementById("categoryFilter").value = "ALL";
-      renderGallery();
-    });
-
-    function openLightbox(src, caption, waHref) {
-      document.getElementById("lbImg").src = src;
-      document.getElementById("lbCaption").textContent = caption;
-      document.getElementById("lbWa").href = waHref || "#";
-      document.getElementById("lightbox").classList.add("open");
-    }
-
-    document.getElementById("lbClose").addEventListener("click", () => {
-      document.getElementById("lightbox").classList.remove("open");
-    });
-
-    document.getElementById("lightbox").addEventListener("click", (e) => {
-      if (e.target.id === "lightbox") {
-        document.getElementById("lightbox").classList.remove("open");
-      }
-    });
-
-    loadCatalog();
-  </script>
-</body>
-</html>
+      color: #0b1a
