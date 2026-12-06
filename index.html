@@ -23,7 +23,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; }
     body { background: var(--bg); color: var(--text); line-height: 1.45; }
 
-    /* هيدر مدمج ورفيع جداً لترك أكبر مساحة للصور */
     header {
       background: rgba(22, 26, 34, 0.96);
       border-bottom: 1px solid var(--border);
@@ -124,7 +123,6 @@
       font-size: 0.78rem;
     }
 
-    /* شبكة العرض: عمودان على الموبايل وأعمدة متعددة على الكمبيوتر */
     .gallery-grid {
       max-width: 1280px;
       margin: 0 auto 40px;
@@ -237,7 +235,6 @@
 
     .wa-btn a:hover { opacity: 0.9; }
 
-    /* Lightbox */
     .lightbox {
       position: fixed;
       inset: 0;
@@ -315,17 +312,14 @@
       </div>
 
       <div class="filters-bar">
-        <!-- الخامة أولاً على اليمين -->
         <select id="materialFilter" aria-label="اختر الخامة">
           <option value="ALL">كل الخامات</option>
         </select>
 
-        <!-- بند الشغل ثانياً على الشمال -->
         <select id="categoryFilter" aria-label="اختر بند الشغل">
           <option value="ALL">كل البنود</option>
         </select>
 
-        <!-- بحث سريع -->
         <input type="text" id="searchInput" placeholder="بحث..." aria-label="بحث سريع" />
       </div>
     </div>
@@ -348,7 +342,15 @@
   </div>
 
   <script>
-    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSjOiQh9cyvXsw5TSvLZwEAHFRVtkTCjTsImmhM4AUlmnPOCEeUuOV3xRTK6MASiaQ5vRVO11_gNu1F/pub?output=csv";
+    const SHEET_ID = "1CwQ05Z_n4JmlimmNq4Xb90LN6R9A9JpnN3exp4xnQ";
+    const PUB_ID = "2PACX-1vSjOiQh9cyvXsw5TSvLZwEAHFRVtkTCjTsImmhM4AUlmnPOCEeUuOV3xRTK6MASiaQ5vRVO11_gNu1F";
+    const CSV_CANDIDATES = [
+      `https://docs.google.com/spreadsheets/d/e/${PUB_ID}/pub?gid=0&single=true&output=csv`,
+      `https://docs.google.com/spreadsheets/d/e/${PUB_ID}/pub?output=csv`,
+      `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`,
+      `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`
+    ];
+
     const SITE_BASE_URL = "https://onyxstonemarble-creator.github.io/onyx-stone/";
     const WHATSAPP_NUMBER = "201115112034";
     const HIDDEN_SHOWCASE_CAT = "07_عينات_الواجهة_المتنوعة";
@@ -421,11 +423,24 @@
       return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
     }
 
+    async function fetchSheetData() {
+      for (const url of CSV_CANDIDATES) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const text = await res.text();
+          if (text && !text.trim().startsWith("<!DOCTYPE") && !text.trim().startsWith("<html")) {
+            const parsed = parseCSV(text);
+            if (parsed.length > 1) return parsed;
+          }
+        } catch (e) {}
+      }
+      return [];
+    }
+
     async function loadCatalog() {
       try {
-        const res = await fetch(CSV_URL);
-        const csvText = await res.text();
-        const rows = parseCSV(csvText);
+        const rows = await fetchSheetData();
 
         allItems = rows.slice(1)
           .filter(r => r[0] && r[4] && r[4].startsWith("http"))
@@ -556,3 +571,68 @@
         gallery.innerHTML = '<div class="loader">لا توجد صور مطابقة لهذا الاختيار.</div>';
         return;
       }
+
+      gallery.innerHTML = filtered.map(item => {
+        const captionText = item.publicCatLabel
+          ? `${item.material} - ${item.publicCatLabel}`
+          : `${item.material}`;
+        const waHref = buildWhatsAppLink(item);
+        const badgeHtml = item.publicCatLabel
+          ? `<span class="badge-cat">${item.publicCatLabel}</span>`
+          : "";
+
+        return `
+          <article class="card">
+            <div class="img-wrap" onclick="openLightbox('${item.imgUrl}', '${captionText}', '${waHref}')">
+              <img src="${item.imgUrl}" alt="${item.material}" loading="lazy" />
+              ${badgeHtml}
+            </div>
+            <div class="card-body">
+              <div class="mat-name">${item.material}</div>
+              <div class="mat-group">${item.groupLabel}</div>
+              <div class="wa-btn">
+                <a href="${waHref}" target="_blank" rel="noopener">استفسار واتساب</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("materialFilter").addEventListener("change", (e) => {
+      populateCategories(e.target.value);
+      renderGallery();
+    });
+
+    document.getElementById("categoryFilter").addEventListener("change", renderGallery);
+    document.getElementById("searchInput").addEventListener("input", renderGallery);
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.getElementById("searchInput").value = "";
+      document.getElementById("materialFilter").value = "ALL";
+      populateCategories("ALL");
+      document.getElementById("categoryFilter").value = "ALL";
+      renderGallery();
+    });
+
+    function openLightbox(src, caption, waHref) {
+      document.getElementById("lbImg").src = src;
+      document.getElementById("lbCaption").textContent = caption;
+      document.getElementById("lbWa").href = waHref || "#";
+      document.getElementById("lightbox").classList.add("open");
+    }
+
+    document.getElementById("lbClose").addEventListener("click", () => {
+      document.getElementById("lightbox").classList.remove("open");
+    });
+
+    document.getElementById("lightbox").addEventListener("click", (e) => {
+      if (e.target.id === "lightbox") {
+        document.getElementById("lightbox").classList.remove("open");
+      }
+    });
+
+    loadCatalog();
+  </script>
+</body>
+</html>
