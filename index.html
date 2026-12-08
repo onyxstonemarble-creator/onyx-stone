@@ -289,7 +289,6 @@
       font-size: 0.8rem;
     }
 
-    /* نافذة حماية الإدارة بكلمة مرور */
     .auth-modal {
       position: fixed;
       inset: 0;
@@ -315,7 +314,7 @@
     }
     .auth-box h3 { color: var(--gold); font-size: 1.05rem; }
     .auth-box p { color: var(--muted); font-size: 0.82rem; }
-    .auth-box input { text-align: center; font-size: 1rem; height: 40px; letter-spacing: 2px; }
+    .auth-box input { text-align: center; font-size: 0.95rem; height: 40px; }
     .auth-actions { display: flex; gap: 8px; }
     .auth-actions button {
       flex: 1;
@@ -430,13 +429,12 @@
   </main>
   <div id="scrollSentinel" class="load-more-sentinel"></div>
 
-  <!-- نافذة التحقق من كلمة مرور الإدارة -->
   <div class="auth-modal" id="authModal">
     <div class="auth-box">
       <h3>🔒 دخول الإدارة — أونيكس ستون</h3>
-      <p>أدخل الرقم السري الخاص بم. عمر لتفعيل أدوات التحكم</p>
-      <input type="password" id="adminPassInput" placeholder="••••" inputmode="numeric" />
-      <div id="authErr" style="color:var(--danger);font-size:0.78rem;display:none;">الرقم السري غير صحيح</div>
+      <p>أدخل كلمة المرور الخاصة لتفعيل أدوات التحكم</p>
+      <input type="password" id="adminPassInput" placeholder="••••••••••••" />
+      <div id="authErr" style="color:var(--danger);font-size:0.78rem;display:none;">كلمة المرور غير صحيحة</div>
       <div class="auth-actions">
         <button class="btn-auth-ok" id="authSubmitBtn">دخول</button>
         <button class="btn-auth-cancel" id="authCancelBtn">تصفح كعميل</button>
@@ -455,9 +453,7 @@
     const SHEET_ID = "1CwQ05Z_n4JmlimmNq4Xb90LN6R9A9JpnN3exp4xnQ";
     const PUB_ID = "2PACX-1vSjOiQh9cyvXsw5TSvLZwEAHFRVtkTCjTsImmhM4AUlmnPOCEeUuOV3xRTK6MASiaQ5vRVO11_gNu1F";
     const ADMIN_SYNC_URL = "https://script.google.com/macros/s/AKfycbww_FX3DHCEy1M23InpHBQKFy1_78WfPGE96MVeLoqQvF5z8N19hKgWfoOom80KYDZi/exec";
-    const ADMIN_SECRET = "omar_onyx_2026";
-    const ADMIN_PASS = "2519"; // الرقم السري لفتح وضع الإدارة (يمكنك تغييره هنا)
-    const CACHE_KEY = "onyx_stone_catalog_cache_v3";
+    const CACHE_KEY = "onyx_stone_catalog_cache_v5";
 
     const CSV_CANDIDATES = [
       `https://docs.google.com/spreadsheets/d/e/${PUB_ID}/pub?gid=0&single=true&output=csv`,
@@ -472,12 +468,14 @@
     const BATCH_SIZE = 24;
 
     const urlParams = new URLSearchParams(window.location.search);
-    const WANTS_ADMIN = urlParams.get("admin") === "omar";
-    let IS_ADMIN = WANTS_ADMIN && sessionStorage.getItem("onyx_admin_verified") === "1";
+    const WANTS_ADMIN = urlParams.get("panel") === "onyx_9941_gate";
+    let ADMIN_SESSION_PASS = sessionStorage.getItem("onyx_admin_pass") || "";
+    let IS_ADMIN = WANTS_ADMIN && ADMIN_SESSION_PASS.length > 0;
 
-    function enableAdminUI() {
+    function enableAdminUI(verifiedPass) {
       IS_ADMIN = true;
-      sessionStorage.setItem("onyx_admin_verified", "1");
+      ADMIN_SESSION_PASS = verifiedPass;
+      sessionStorage.setItem("onyx_admin_pass", verifiedPass);
       document.getElementById("adminBadge").style.display = "inline-block";
       document.getElementById("resetBtn").textContent = "الكل ↺";
       if (allItems.length > 0) {
@@ -495,22 +493,48 @@
     } else if (WANTS_ADMIN) {
       const modal = document.getElementById("authModal");
       const passInput = document.getElementById("adminPassInput");
+      const submitBtn = document.getElementById("authSubmitBtn");
+      const errBox = document.getElementById("authErr");
       modal.classList.add("open");
       setTimeout(() => passInput.focus(), 100);
 
-      function checkPass() {
-        if (passInput.value.trim() === ADMIN_PASS) {
-          modal.classList.remove("open");
-          enableAdminUI();
-        } else {
-          document.getElementById("authErr").style.display = "block";
-          passInput.value = "";
-          passInput.focus();
+      async function verifyWithServer() {
+        const entered = passInput.value.trim();
+        if (!entered) return;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "جاري التحقق...";
+        errBox.style.display = "none";
+
+        try {
+          const res = await fetch(ADMIN_SYNC_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "verify", password: entered })
+          });
+          const data = await res.json();
+          if (data && data.status === "ok") {
+            modal.classList.remove("open");
+            enableAdminUI(entered);
+          } else if (data && data.status === "locked") {
+            errBox.textContent = `تم قفل الدخول مؤقتاً بسبب محاولات خاطئة (${data.minutes} دقيقة)`;
+            errBox.style.display = "block";
+          } else {
+            errBox.textContent = "كلمة المرور غير صحيحة";
+            errBox.style.display = "block";
+            passInput.value = "";
+            passInput.focus();
+          }
+        } catch (e) {
+          errBox.textContent = "تعذر الاتصال بالسيرفر، حاول مرة أخرى";
+          errBox.style.display = "block";
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "دخول";
         }
       }
 
-      document.getElementById("authSubmitBtn").addEventListener("click", checkPass);
-      passInput.addEventListener("keydown", (e) => { if (e.key === "Enter") checkPass(); });
+      submitBtn.addEventListener("click", verifyWithServer);
+      passInput.addEventListener("keydown", (e) => { if (e.key === "Enter") verifyWithServer(); });
       document.getElementById("authCancelBtn").addEventListener("click", () => {
         modal.classList.remove("open");
       });
@@ -812,19 +836,24 @@
       const btn = document.getElementById("saveAdminBtn");
       btn.textContent = "جاري الحفظ...";
       try {
-        await fetch(ADMIN_SYNC_URL, {
+        const res = await fetch(ADMIN_SYNC_URL, {
           method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({
-            secret: ADMIN_SECRET,
+            password: ADMIN_SESSION_PASS,
             updates: Array.from(pendingChanges.values())
           })
         });
-        pendingChanges.clear();
-        try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
-        btn.classList.remove("dirty");
-        alert("تم حفظ الترتيب وتعديل زوايا الصور في الشيت بنجاح!");
+        const data = await res.json();
+        if (data && data.status === "ok") {
+          pendingChanges.clear();
+          try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+          btn.classList.remove("dirty");
+          alert("تم حفظ الترتيب وتعديل زوايا الصور في الشيت بنجاح!");
+        } else {
+          alert("فشل الحفظ: كلمة المرور غير مصرح بها.");
+          btn.textContent = `💾 حفظ التعديلات (${pendingChanges.size})`;
+        }
       } catch (e) {
         alert("حدث خطأ أثناء الاتصال بالشيت، حاول مرة أخرى.");
         btn.textContent = `💾 حفظ التعديلات (${pendingChanges.size})`;
