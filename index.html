@@ -314,7 +314,30 @@
     }
     .auth-box h3 { color: var(--gold); font-size: 1.05rem; }
     .auth-box p { color: var(--muted); font-size: 0.82rem; }
-    .auth-box input { text-align: center; font-size: 0.95rem; height: 40px; }
+    .pass-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pass-wrap input {
+      text-align: center;
+      font-size: 0.95rem;
+      height: 40px;
+      padding-left: 38px;
+      padding-right: 38px;
+    }
+    .btn-toggle-pass {
+      position: absolute;
+      left: 8px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 4px;
+      line-height: 1;
+    }
+    .btn-toggle-pass:hover { color: var(--gold); }
     .auth-actions { display: flex; gap: 8px; }
     .auth-actions button {
       flex: 1;
@@ -433,7 +456,10 @@
     <div class="auth-box">
       <h3>🔒 دخول الإدارة — أونيكس ستون</h3>
       <p>أدخل كلمة المرور الخاصة لتفعيل أدوات التحكم</p>
-      <input type="password" id="adminPassInput" placeholder="••••••••••••" />
+      <div class="pass-wrap">
+        <input type="password" id="adminPassInput" placeholder="••••••••••••" />
+        <button type="button" class="btn-toggle-pass" id="togglePassBtn" title="إظهار / إخفاء كلمة المرور">👁️</button>
+      </div>
       <div id="authErr" style="color:var(--danger);font-size:0.78rem;display:none;">كلمة المرور غير صحيحة</div>
       <div class="auth-actions">
         <button class="btn-auth-ok" id="authSubmitBtn">دخول</button>
@@ -493,10 +519,18 @@
     } else if (WANTS_ADMIN) {
       const modal = document.getElementById("authModal");
       const passInput = document.getElementById("adminPassInput");
+      const togglePassBtn = document.getElementById("togglePassBtn");
       const submitBtn = document.getElementById("authSubmitBtn");
       const errBox = document.getElementById("authErr");
       modal.classList.add("open");
       setTimeout(() => passInput.focus(), 100);
+
+      togglePassBtn.addEventListener("click", () => {
+        const isHidden = passInput.type === "password";
+        passInput.type = isHidden ? "text" : "password";
+        togglePassBtn.textContent = isHidden ? "🙈" : "👁️";
+        passInput.focus();
+      });
 
       async function verifyWithServer() {
         const entered = passInput.value.trim();
@@ -515,9 +549,6 @@
           if (data && data.status === "ok") {
             modal.classList.remove("open");
             enableAdminUI(entered);
-          } else if (data && data.status === "locked") {
-            errBox.textContent = `تم قفل الدخول مؤقتاً بسبب محاولات خاطئة (${data.minutes} دقيقة)`;
-            errBox.style.display = "block";
           } else {
             errBox.textContent = "كلمة المرور غير صحيحة";
             errBox.style.display = "block";
